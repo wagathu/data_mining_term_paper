@@ -1,0 +1,25 @@
+project:
+  type: book
+
+book:
+  title: "data_mining_term_paper"
+  author: "Norah Jones"
+  date: "12/5/2026"
+  chapters:
+    - index.qmd
+    - intro.qmd
+    - summary.qmd
+    - references.qmd
+
+bibliography: references.bib
+
+format:
+  html:
+    theme:
+      - cosmo
+      - brand
+  pdf:
+    documentclass: scrreprt
+
+editor: visual
+
