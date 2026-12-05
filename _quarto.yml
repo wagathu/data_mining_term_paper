@@ -1,25 +1,59 @@
 project:
   type: book
+  output-dir: _book
 
 book:
-  title: "data_mining_term_paper"
-  author: "Norah Jones"
-  date: "12/5/2026"
+  title: "Data mining for early detection of building collapse risk in Kenya"
+  subtitle: "SDS 6208 Data Mining and Knowledge Discovery, Group 4 Term Paper"
+  author:
+    - Brian Njuguna (SDS6/49438/2025)
+    - Winnie Bartirum (SDS6/49483/2025)
+    - Eli Nyaga (SDS6/48661/2025)
+    - Susan Leah (SDS6/49245/2025)
+    - Stephen Nzambu (SDS6/49567/2025)
+  date: today
+  cover-image: cover.jpeg
   chapters:
     - index.qmd
-    - intro.qmd
-    - summary.qmd
+    - 01-introduction.qmd
+    - 02-data-selection.qmd
+    - 03-preprocessing.qmd
+    - 04-transformation.qmd
+    - 05-data-mining.qmd
+    - 06-evaluation.qmd
+    - 07-knowledge.qmd
     - references.qmd
 
-bibliography: references.bib
+#bibliography:
+  #- references/refs-introduction.bib
+  #- references/refs-selection.bib
+  #- references/refs-preprocessing.bib
+  #- references/refs-transformation.bib
+  #- references/refs-mining.bib
+  #- references/refs-evaluation.bib
+  #- references/refs-knowledge.bib
+
+execute:
+  freeze: auto
+  warning: false
+  message: false
 
 format:
-  html:
-    theme:
-      - cosmo
-      - brand
   pdf:
     documentclass: scrreprt
-
-editor: visual
-
+    papersize: a4
+    fontsize: 12pt
+    geometry:
+      - margin=2.5cm
+    toc: true
+    number-sections: true
+    colorlinks: true
+    linestretch: 1.5
+#  docx:
+#    toc: true
+#    number-sections: true
+#  html:
+#    theme: cosmo
+#    toc: true
+#    number-sections: true
+#    code-fold: true

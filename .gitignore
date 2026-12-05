@@ -1,4 +1,13 @@
+# R and RStudio
 .Rproj.user
 .Rhistory
 .RData
 .Ruserdata
+
+# Quarto build outputs
+/.quarto/
+/_book/
+
+# macOS
+.DS_Store
+**/*.quarto_ipynb
