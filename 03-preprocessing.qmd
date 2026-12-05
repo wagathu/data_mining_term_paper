@@ -1,1 +1,6 @@
 # Data cleaning and pre-processing
+## Data Cleaning
+
+Data cleaning was undertaken to improve the reliability and consistency of the dataset before further analysis. The process involved checking for missing values, duplicate observations, incorrect data types and unusual values.
+
+Potential outliers were investigated to determine whether they represented genuine variations in concrete mixture characteristics or possible data errors. Duplicate records were also examined before deciding whether removal was appropriate. The original dataset was retained to ensure that all cleaning decisions could be traced and justified.
