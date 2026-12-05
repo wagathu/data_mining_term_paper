@@ -1,2 +1,7 @@
+---
+bibliography: references/refs-selection.bib
+---
+
 # Data selection
+
 ## Selection criteria

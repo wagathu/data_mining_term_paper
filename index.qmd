@@ -1,2 +1,9 @@
+---
+bibliography: references/refs-introduction.bib
+---
+
 # Introduction
+
 ## Background
+
+Buildings collapse have become one of the most serious public safety problems in Kenya’s construction sector. Kenya has recorded about 100 collapses since 1996, with 2026 already having the highest annual total on record [@dailynation2026]. The National Construction Authority estimates that more than 200 people have died in building collapses since 1990, with losses exceeding KSh 2.4 billion.

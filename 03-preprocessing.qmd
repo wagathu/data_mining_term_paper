@@ -1,3 +1,7 @@
+---
+bibliography: references/refs-preprocessing.bib
+---
+
 # Data cleaning and pre-processing
 ## Data Cleaning
 

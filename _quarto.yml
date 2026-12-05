@@ -22,16 +22,16 @@ book:
     - 07-knowledge.qmd
     - references.qmd
 
-#bibliography:
-  #- references/refs-introduction.bib
+bibliography:
+  - references/refs-introduction.bib
   #- references/refs-selection.bib
   #- references/refs-preprocessing.bib
   #- references/refs-transformation.bib
   #- references/refs-mining.bib
   #- references/refs-evaluation.bib
   #- references/refs-knowledge.bib
-#link-citations: true
-#csl: apa.csl
+link-citations: true
+csl: apa.csl
 
 crossref:
   fig-prefix: Figure

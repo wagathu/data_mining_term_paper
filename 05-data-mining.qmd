@@ -1,1 +1,5 @@
+---
+bibliography: references/refs-mining.bib
+---
+
 # Data mining
