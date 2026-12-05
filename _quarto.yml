@@ -1,6 +1,6 @@
 project:
   type: book
-  output-dir: _book
+  output-dir: the report
 
 book:
   title: "Data mining for early detection of building collapse risk in Kenya"
@@ -12,10 +12,8 @@ book:
     - Susan Leah (SDS6/49245/2025)
     - Stephen Nzambu (SDS6/49567/2025)
   date: today
-  cover-image: cover.jpeg
   chapters:
     - index.qmd
-    - 01-introduction.qmd
     - 02-data-selection.qmd
     - 03-preprocessing.qmd
     - 04-transformation.qmd
@@ -32,28 +30,79 @@ book:
   #- references/refs-mining.bib
   #- references/refs-evaluation.bib
   #- references/refs-knowledge.bib
+#link-citations: true
+#csl: apa.csl
+
+crossref:
+  fig-prefix: Figure
+  tbl-prefix: Table
+
+editor: visual
 
 execute:
   freeze: auto
+  echo: false
   warning: false
   message: false
+  cache: false
+  fig-dpi: 150
 
 format:
   pdf:
     documentclass: scrreprt
     papersize: a4
+    mainfont: Times New Roman
     fontsize: 12pt
+    linestretch: 1.5
     geometry:
-      - margin=2.5cm
+      - margin=1in
     toc: true
+    toc-title: Contents
     number-sections: true
     colorlinks: true
-    linestretch: 1.5
+    fig-pos: H
+    fig-format: png
+    include-in-header:
+      text: |
+        \usepackage{etoolbox}
+        \AtBeginEnvironment{verbatim}{\linespread{1}\selectfont\small}
+        \AtBeginEnvironment{Highlighting}{\linespread{1}\selectfont\small}
+        \usepackage{float}
+        \RedeclareSectionCommand[beforeskip=0pt, afterskip=0\baselineskip]{chapter}
+        \addtokomafont{disposition}{\rmfamily}
+        \setkomafont{chapter}{\Large\bfseries}
+        \setkomafont{section}{\large\bfseries}
+        \setkomafont{subsection}{\normalsize\bfseries}
+        \renewcommand{\maketitle}{%
+          \begin{titlepage}
+          \centering
+          \vspace*{1cm}
+          {\Large\bfseries UNIVERSITY OF NAIROBI\par}
+          \vspace{1cm}
+          \includegraphics[width=4.5cm]{cover.jpeg}\par
+          \vspace{1cm}
+          {\large\bfseries FACULTY OF SCIENCE AND TECHNOLOGY\par}
+          \vspace{0.4cm}
+          {\large\bfseries DEPARTMENT OF MATHEMATICS\par}
+          \vspace{1.5cm}
+          {\Large\bfseries DATA MINING FOR EARLY DETECTION OF BUILDING COLLAPSE RISK IN KENYA\par}
+          \vspace{1cm}
+          {\large SDS 6208: DATA MINING AND KNOWLEDGE DISCOVERY\par}
+          \vspace{0.3cm}
+          {\large GROUP 4 TERM PAPER\par}
+          \vspace{1.5cm}
+          \begin{tabular}{ll}
+          \textbf{Name} & \textbf{Registration number} \\
+          Brian Njuguna & SDS6/49438/2025 \\
+          Winnie Bartirum & SDS6/49483/2025 \\
+          Eli Nyaga & SDS6/48661/2025 \\
+          Susan Leah & SDS6/49245/2025 \\
+          Stephen Nzambu & SDS6/49567/2025 \\
+          \end{tabular}\par
+          \vfill
+          {\large December 2026\par}
+          \end{titlepage}%
+        }
 #  docx:
 #    toc: true
 #    number-sections: true
-#  html:
-#    theme: cosmo
-#    toc: true
-#    number-sections: true
-#    code-fold: true
