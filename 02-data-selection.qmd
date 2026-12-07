@@ -15,7 +15,13 @@ df_sites <- fread("data/simulated_sites.csv")
 
 It is the first stage of the Knowledge Discovery in Databases (KDD) This is where the data relevant to the problem is identified before cleaning or modelling begins(Fayyad et al.,1996).The project wants to find out whether quality, process and approval factors can identify buildings at high risk of structural failure before they collapse in Kenya.
 
-The problem has become so frequent and real.A report counts 100 buildings have collapsed in Kenya since 1996,with 2026 the worst year yet.(Nation Africa,2026).An audit by the National Construction Authority (NCA) on 14925 buildings showed 10791 of them were unsafe while 723 were very dangerous.Only 2194 buildings were considered safe,(Standard,2026) which shows how much structural risk already exist in the building stock.
+The problem has become so frequent and real.A report counts 100 buildings have collapsed in Kenya since 1996,with 2026 the worst year yet.(@NationAfrica2026).An audit by the National Construction Authority (NCA) on 14925 buildings showed 10791 of them were unsafe while 723 were very dangerous.Only 2194 buildings were considered safe,(@standard2026) which shows how much structural risk already exist in the building stock.
+
+## Why two data sources were used 
+Collapse risk depends on two kind of evidence which include: Material evidence that is how strong the concrete is and Process evidence which explains whether the building was supervised,inspected,approved and built by a competent contrator.
+No single open dataset covers both kinds of evidence for Kenya.Records are held by separate agencies and coverage reports describe approval process among key agencies(@nationAfrica2026).Since there are no openly available Kenyan datasetn collapse risk,we decided to combine a real dataset for material evidence with a simulated dataset for process evidence then link them.
+
+## UCI Concrete Compressive Strength dataset(real data)
 
 ## Simulated construction site data
 
