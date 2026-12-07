@@ -3,10 +3,156 @@ bibliography: references/refs-selection.bib
 ---
 
 # Data selection
+
+```{r}
+#| label: setup-selection
+#| include: false
+library(data.table)
+df_sites <- fread("data/simulated_sites.csv")
+```
+
 ## Selection criteria
-It is the first stage of the Knowledge Discovery in Databases (KDD)
-This is where the data relevant to the problem is identified before cleaning or modelling begins(Fayyad et al.,1996).The project wants to find out whether quality, process and approval factors can identify buildings at high risk of structural failure before they collapse in Kenya.
+
+It is the first stage of the Knowledge Discovery in Databases (KDD) This is where the data relevant to the problem is identified before cleaning or modelling begins(Fayyad et al.,1996).The project wants to find out whether quality, process and approval factors can identify buildings at high risk of structural failure before they collapse in Kenya.
 
 The problem has become so frequent and real.A report counts 100 buildings have collapsed in Kenya since 1996,with 2026 the worst year yet.(Nation Africa,2026).An audit by the National Construction Authority (NCA) on 14925 buildings showed 10791 of them were unsafe while 723 were very dangerous.Only 2194 buildings were considered safe,(Standard,2026) which shows how much structural risk already exist in the building stock.
 
+## Simulated construction site data
 
+Records of individual construction site inspections in Kenya are not publicly available. Therefore, to support the second part of this study, a site-level data set was simulated and calibrated against published national inspection figures and reported evidence on construction materials and practices.
+
+### Regional inspection figures
+
+The simulation is based on inspections carried out by the National Construction Authority (NCA) between 1 July 2025 and 2 April 2026. During this period, the NCA inspected 21,282 construction sites across 14 regions. Of these, 9,264 (43.53 percent) met the required standards, while 12,018 were suspended for non-compliance [@dailynation2026; @nation2026killer; @standard2026kindiki]. The full report was tabled in Parliament but is not available online, so these figures were drawn from media reports on the report. Site counts were reported for five regions, while compliance rates were available for all fourteen. We assumed the remaining 14,054 sites were distributed equally across the nine regions without reported counts. For each of these regions, we estimated the number of compliant sites by multiplying its site count by its reported compliance rate. This assumption gives a national total of 9,321 compliant sites. @tbl-regions summarises the regional figures used.
+
+```{r}
+#| label: tbl-regions
+#| tbl-cap: "NCA inspection figures by region, July 2025 to April 2026. Compliance rates are as reported, and site counts marked 'Equal split' are assumed."
+df_sites[, .(
+	`Sites inspected` = .N,
+	`Compliant sites` = sum(compliant),
+	`Compliance rate (%)` = round(mean(compliant) * 100, 2)
+), by = .(Region = region)] |>
+	_[, Counts := fifelse(
+		Region %in% c(
+			"Western",
+			"Mount Kenya",
+			"Nairobi",
+			"North Eastern",
+			"Upper Eastern"
+		),
+		"Reported",
+		"Equal split"
+	)] |>
+	_[order(-`Compliance rate (%)`)] |>
+	knitr::kable(
+		format = "latex",
+		booktabs = TRUE,
+		align = "lrrrl",
+		format.args = list(big.mark = ",")
+	) |>
+	kableExtra::kable_styling(latex_options = "hold_position")
+```
+
+### Site compliance
+
+Each of the $N = 21{,}282$ sites was assigned to its region $r_i$, so that the number of sites in each region, $n_r$, matches @tbl-regions,
+
+$$
+\sum_{r=1}^{14} n_r = N.
+$$
+
+Let $c_r$ be the number of compliant sites in region $r$ and $p_r = c_r / n_r$ its compliance rate, both given in @tbl-regions. The compliance of each site is a Bernoulli outcome, $C_i = 1$ for a compliant site and $C_i = 0$ otherwise, with probability equal to the compliance rate of its region,
+
+$$
+C_i \sim \text{Bernoulli}\left(p_{r_i}\right).
+$$
+
+Compliant sites were drawn without replacement, so that exactly $c_r$ sites in each region are compliant,
+
+$$
+\sum_{i \,:\, r_i = r} C_i = c_r, \qquad r = 1, \dots, 14.
+$$
+
+### Observable site conditions
+
+NCA inspectors who usually visit these building sites (for example, those who visited the $21{,}282$ sites) cannot measure concrete strength during a visit; instead, they collect information on observable conditions or interview site workers. We simulated seven such conditions for each site, each coded 1 for good practice and 0 for poor practice. The probability of good practice for condition $j$ depends on whether the site is compliant,
+
+$$
+X_{ij} \mid C_i \sim
+\begin{cases}
+\text{Bernoulli}\left(\pi_{j,1}\right) & \text{if } C_i = 1, \\
+\text{Bernoulli}\left(\pi_{j,0}\right) & \text{if } C_i = 0,
+\end{cases}
+$$
+
+where $\pi_{j,1}$ and $\pi_{j,0}$ are the probabilities of good practice among compliant and non compliant sites respectively (@tbl-conditions). The conditions were drawn independently given compliance, so that non compliant sites tend to show several lapses together, as reported in investigations of building failures.
+
+| Condition | Good practice (coded 1) | $\pi_{j,1}$ | $\pi_{j,0}$ | Role |
+|:--------------|:--------------|--------------:|--------------:|:--------------|
+| Qualified supervisor | Qualified supervisor on site | 0.90 | 0.30 | Affects strength |
+| Cement source | Cement from a verified dealer | 0.85 | 0.35 | Affects strength |
+| Sand | Washed sand | 0.30 | 0.05 | Affects strength |
+| Curing | Cured for 28 days | 0.80 | 0.25 | Affects strength |
+| Registered contractor | Contractor registered with NCA | 0.95 | 0.60 | Distractor |
+| NCA board | NCA project board displayed | 0.90 | 0.40 | Distractor |
+| Site hoarding | Site hoarding in place | 0.85 | 0.50 | Distractor |
+
+: Probabilities of good practice for each observable condition among compliant ($\pi_{j,1}$) and non compliant ($\pi_{j,0}$) sites. {#tbl-conditions}
+
+No published data report how often each practice occurs at compliant and non-compliant sites, so the group members set these probabilities; these are our assumptions. Their direction follows the causes of collapse reported by NCA and KIPPRA, which point to inadequate supervision, substandard materials, and poor curing. The probabilities for sand were calibrated so that about 84 percent of sites use unwashed sand, close to the 86.2 percent of Nairobi sand samples found to exceed the allowable silt and clay limit [@ngugi2014].
+
+The first four conditions affect concrete strength. The last three are distractors that follow compliance but have no effect on strength. They allow us to test whether data mining can separate conditions that cause weak concrete from those that merely co-occur, which is the problem a real inspector faces.
+
+### Concrete strength and the substandard label
+
+Every site starts with the strength of a correctly made C25 mix. Eurocode 2 places concrete’s mean compressive strength 8 MPa above its characteristic strength, giving a starting strength of 33 MPa [@cen2004eurocode2]. Each poor practice then reduces this strength by a fixed proportion, while a random error captures the normal variation between cube tests,
+
+$$ S_i = 33 \times 0.85^{\,1 - X_{i1}} \times 0.85^{\,1 - X_{i2}} \times 0.90^{\,1 - X_{i3}} \times 0.80^{\,1 - X_{i4}} + \varepsilon_i, \qquad \varepsilon_i \sim \mathcal{N}\left(0, 3^2\right),$$
+
+where $X_{i1}$ to $X_{i4}$ represent a qualified supervisor, a verified cement source, washed sand, and full curing. Each factor equals one when good practice is followed and applies its reduction only when practice is poor. A lack of qualified supervision, which can lead to water being added on site, and open-market cement, which may involve underweight bags or adulteration, each reduce strength by 15 percent [@peopledaily2025cement; @kenyatimes2024kebs]. Short curing reduces strength by 20 percent, while unwashed sand reduces it by 10 percent. The authors assume these reduction sizes.
+A site is considered substandard when its strength falls below the C25 requirement of 25 MPa:
+$$ Y_i = \begin{cases} 1 & \text{if } S_i < 25, \\ 0 & \text{otherwise}. \end{cases} $$
+A single poor practice rarely causes failure on its own, but combinations of poor practices can. For example, using open-market cement without a qualified supervisor can reduce a 33 MPa mix to about 24 MPa.
+
+### The resulting data set
+
+The simulated data set contains 21,282 sites, of which 12,319 (57.9 percent) have substandard concrete. Substandard concrete is far more common at non compliant sites (85.3 percent) than at compliant sites (22.7 percent), showing that compliance reduces the risk of weak concrete without eliminating it. 
+
+```{r}
+#| label: tbl-preview
+#| tbl-cap: "The first six sites in the simulated data set."
+#| tbl-pos: h
+df_sites[1:6, .(
+	ID = site_id,
+	Region = region,
+	Supervisor = qualified_supervisor,
+	Cement = cement_verified,
+	Sand = sand_washed,
+	`Curing (days)` = curing_days,
+	Contractor = registered_contractor,
+	Board = nca_board,
+	Hoarding = site_hoarding,
+	Substandard = substandard,
+	Compliant = compliant,
+	`Strength (MPa)` = round(strength, 1)
+)] |>
+	knitr::kable(format = "latex", booktabs = TRUE) |>
+	kableExtra::kable_styling(latex_options = c("hold_position", "scale_down"))
+```
+
+
+@tbl-columns describes the variables and their role in the analysis.
+
+| Variable | Description | Role in the analysis |
+|:-----------------------|:-----------------------|:-----------------------|
+| `site_id` | Site identifier | Identifier |
+| `region` | NCA region | Feature |
+| `qualified_supervisor`, `cement_verified`, `sand_washed`, `curing_days` | Conditions that affect strength | Features |
+| `registered_contractor`, `nca_board`, `site_hoarding` | Distractor conditions | Features |
+| `substandard` | Strength below 25 MPa | Label |
+| `compliant`, `strength` | Inspection outcome and concrete strength | Hidden, used only to check results |
+
+: Variables in the simulated site data set. {#tbl-columns}
+
+The mining in later chapters uses only the region, the observable conditions, and the substandard label. The compliance status and strength are left out because they aren’t visible to an inspector on site, and strength directly determines the label.
