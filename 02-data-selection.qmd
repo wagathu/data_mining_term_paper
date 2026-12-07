@@ -2,7 +2,7 @@
 bibliography: references/refs-selection.bib
 ---
 
-# Data selection
+# Data selection:Susanleah
 
 ```{r}
 #| label: setup-selection
@@ -26,6 +26,38 @@ The dataset was created by Yeh(1998) and is held in the UCI Machine Learning Rep
 The 8 columns include:Cement,Blast furnace slang, fly ash,water,superplasticizer,coarse aggregate,fine aggregate (all in kg per cubic meter),age in days.The target variable is compressive strength in megapascals(MPa),the same quantity measured by concrete cube tests on construction sites.
 
 The dataset was selected because compressive strength is a direct indicator of structural quality,the data is open and documented.
+
+## IDA for UCI Data
+```{r}
+#Loading data 
+library()
+df<-read_excel("concrete/Concrete_Data.xls")
+head(df)
+```
+```{r}
+#Rows and columns
+dim(df)
+```
+```{r}
+#Variable type 
+str(df)
+```
+```{r}
+#Descriptive statistics 
+summary(df)
+```
+```{r}
+#Missing Values 
+colSums(is.na(df))
+```
+```{r}
+#Duplicate rows
+sum(duplicated(df))
+```
+```{r}
+#Unique values
+sapply(df, function(x) length(unique(x)))
+```
 
 ## Simulated construction site data
 
@@ -166,3 +198,26 @@ df_sites[1:6, .(
 : Variables in the simulated site data set. {#tbl-columns}
 
 The mining in later chapters uses only the region, the observable conditions, and the substandard label. The compliance status and strength are left out because they aren’t visible to an inspector on site, and strength directly determines the label.
+
+
+##IDA for simulated data 
+```{r}
+#Rows and column
+dim(df_sites)
+```
+```{r}
+#Variables types
+str(df_sites)
+```
+```{r}
+summary(df_sites)
+```
+```{r}
+colSums(is.na(df_sites))
+```
+```{r}
+table(df_sites$high_risk)
+```
+```{r}
+round(prop.table(table(df_sites$high_risk)),3)
+```
