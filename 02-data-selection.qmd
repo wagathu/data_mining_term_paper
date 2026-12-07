@@ -22,6 +22,10 @@ Collapse risk depends on two kind of evidence which include: Material evidence t
 No single open dataset covers both kinds of evidence for Kenya.Records are held by separate agencies and coverage reports describe approval process among key agencies(@nationAfrica2026).Since there are no openly available Kenyan datasetn collapse risk,we decided to combine a real dataset for material evidence with a simulated dataset for process evidence then link them.
 
 ## UCI Concrete Compressive Strength dataset(real data)
+The dataset was created by Yeh(1998) and is held in the UCI Machine Learning Repository where it contains 1030 instances and 9 attributes.Each row is a laboratory concrete mix with its measured compressive strength.
+The 8 columns include:Cement,Blast furnace slang, fly ash,water,superplasticizer,coarse aggregate,fine aggregate (all in kg per cubic meter),age in days.The target variable is compressive strength in megapascals(MPa),the same quantity measured by concrete cube tests on construction sites.
+
+The dataset was selected because compressive strength is a direct indicator of structural quality,the data is open and documented.
 
 ## Simulated construction site data
 
