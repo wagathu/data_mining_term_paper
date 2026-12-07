@@ -1,1 +1,5 @@
+---
+bibliography: references/refs-knowledge.bib
+---
+
 # Knowledge discovered and deployment

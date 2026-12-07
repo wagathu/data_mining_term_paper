@@ -1,4 +1,10 @@
+---
+bibliography: references/refs-selection.bib
+---
+
 # Data selection
 ## Selection criteria
 It is the first stage of the Knowledge Discovery in Databases (KDD)
 This is where the data relevant to the problem is identified before cleaning or modelling begins(Fayyad et al.,1996)
+
+
