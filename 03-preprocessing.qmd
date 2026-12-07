@@ -3,10 +3,269 @@ bibliography: references/refs-preprocessing.bib
 ---
 
 # Data cleaning and pre-processing
+
 ## Data Cleaning
 
-Data cleaning was undertaken to improve the reliability and consistency of the dataset before further analysis. The process involved checking for missing values, duplicate observations, incorrect data types and unusual values.
+We began by examining the concrete dataset to understand its structure and identify any issues that could affect our analysis. The dataset contained **1,030 observations and 9 variables**.
 
 Potential outliers were investigated to determine whether they represented genuine variations in concrete mixture characteristics or possible data errors. Duplicate records were also examined before deciding whether removal was appropriate. The original dataset was retained to ensure that all cleaning decisions could be traced and justified.
 
-## Something else
+```{r}
+library(janitor)
+
+concrete_data <- read.csv("data/concrete_uci.csv")
+
+concrete_data <- clean_names(concrete_data)
+
+concrete_raw <- concrete_data
+
+concrete_clean <- concrete_raw
+```
+
+```{r}
+dim(concrete_clean)
+```
+
+## **1. Missing values assessment**
+
+```{r}
+colSums(is.na(concrete_clean))
+```
+
+Our initial assessment showed that there were no missing values in any of the nine variables. Therefore, we did not need to carry out data imputation, and all observations were retained at this stage.
+
+## **2. Checking for duplicate records**
+
+We identified **25 exact duplicate observations**, representing approximately **2.43%** of the original dataset. We examined these records because repeated observations can give certain data points additional influence during modelling.
+
+```{r}
+# Count duplicate observations
+sum(duplicated(concrete_clean))
+```
+
+```{r}
+# Identify and display duplicate records
+duplicates <- concrete_clean[
+  duplicated(concrete_clean), ]
+
+head(duplicates)
+```
+
+Rather than removing them immediately, we retained the original dataset and created a separate version containing 1,005 unique observations. This allows us to examine whether retaining or removing duplicates makes a difference to the modelling results.
+
+```{r}
+# Count unique observations
+nrow(unique(concrete_clean))
+
+# Compare original and unique records
+cat("Original observations:", nrow(concrete_clean), "\n")
+
+cat("Unique observations:",
+    nrow(unique(concrete_clean)), "\n")
+
+cat("Duplicate observations:",
+    sum(duplicated(concrete_clean)), "\n")
+```
+
+```{r}
+# Remove exact duplicate records in a separate dataset
+library(dplyr)
+concrete_unique <- distinct(concrete_clean)
+
+# Compare dataset sizes
+dim(concrete_clean)
+dim(concrete_unique)
+```
+
+We examined the structure of the dataset and confirmed that all nine variables were numerical. Eight variables were stored as numeric values, while concrete age was stored as an integer. Since there were no categorical variables, no encoding was necessary.
+
+```{r}
+str(concrete_clean)
+```
+
+### Checking for Negative and Unusual Values
+
+```{r}
+# Check for negative values in each variable
+negative_values <- sapply(concrete_clean, function(x) {
+  sum(x < 0, na.rm = TRUE)
+})
+
+negative_values
+```
+
+```{r}
+# Minimum and maximum values
+data_ranges <- data.frame(
+  Variable = names(concrete_clean),
+  Minimum = sapply(concrete_clean, min),
+  Maximum = sapply(concrete_clean, max)
+)
+
+print(data_ranges)
+```
+
+-   No negative observations were identified. We therefore found no reason to make corrections at this stage.
+
+**Outlier detection using the IQR method**
+
+```{r}
+# Function to identify potential outliers using IQR
+identify_outliers <- function(x) {
+  Q1 <- quantile(x, 0.25, na.rm = TRUE)
+  Q3 <- quantile(x, 0.75, na.rm = TRUE)
+
+  IQR_value <- IQR(x, na.rm = TRUE)
+
+  lower_limit <- Q1 - 1.5 * IQR_value
+  upper_limit <- Q3 + 1.5 * IQR_value
+
+  sum(x < lower_limit | x > upper_limit, na.rm = TRUE)
+}
+
+# Count potential outliers in each variable
+outlier_counts <- sapply(concrete_clean, identify_outliers)
+
+outlier_counts
+```
+
+The analysis flagged **89 potential outlier observations** across the nine variables.
+
+Concrete age had the highest number of potential outliers (59), followed by superplasticizer (10) and water (9). We also used boxplots to visualise these observations.
+
+We did not automatically remove the flagged values because unusual measurements may represent genuine differences in concrete mixtures and curing ages. They were therefore retained for further analysis.
+
+**Visualising the outliers**
+
+```{r}
+
+# Load required packages
+
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+
+# Reshape the concrete dataset
+concrete_long <- concrete_clean %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "Variable",
+    values_to = "Value"
+  )
+
+# Give variables clearer and more presentable names
+concrete_long$Variable <- recode(
+  concrete_long$Variable,
+  concrete_compressive_strength = "Compressive Strength (MPa)",
+  blast_furnace_slag = "Blast Furnace Slag",
+  superplasticizer = "Superplasticizer",
+  coarse_aggregate = "Coarse Aggregate",
+  fine_aggregate = "Fine Aggregate",
+  fly_ash = "Fly Ash",
+  cement = "Cement",
+  water = "Water",
+  age = "Concrete Age (Days)"
+)
+
+# Create boxplots for all nine variables
+ggplot(concrete_long, aes(x = "", y = Value)) +
+
+  geom_boxplot(
+    fill = "lightblue",
+    colour = "black",
+    width = 0.5,
+    outlier.colour = "red",
+    outlier.size = 1.5
+  ) +
+
+  facet_wrap(
+    ~Variable,
+    scales = "free_y",
+    ncol = 3
+  ) +
+
+  theme_minimal(base_size = 11) +
+
+  theme(
+    strip.text = element_text(
+      face = "bold",
+      size = 10
+    ),
+    axis.text.x = element_blank(),
+    axis.ticks.x = element_blank(),
+    axis.title.x = element_blank(),
+    panel.spacing = unit(1.2, "lines"),
+    plot.title = element_text(
+      face = "bold",
+      size = 14
+    ),
+    plot.subtitle = element_text(size = 10)
+  ) +
+
+  labs(
+    title = "Boxplots of Concrete Dataset Variables",
+    subtitle = "Potential outliers identified using the IQR method",
+    y = "Variable Values"
+  )
+
+```
+
+**Standardising the predictor variables**
+
+```{r}
+
+# Identify predictor variables
+predictors <- setdiff(
+  names(concrete_clean),
+  "concrete_compressive_strength"
+)
+
+# Standardise predictor variables
+concrete_scaled <- concrete_clean
+
+concrete_scaled[predictors] <- scale(
+  concrete_clean[predictors]
+)
+
+# Check the first six observations
+head(concrete_scaled)
+
+# Check means after standardisation
+round(sapply(concrete_scaled[predictors], mean), 3)
+
+# Check standard deviations
+round(sapply(concrete_scaled[predictors], sd), 3)
+
+# Confirm dataset dimensions
+dim(concrete_scaled)
+
+```
+
+We also explored standardisation of the eight predictor variables to understand the differences in their measurement scales. The standardised variables had means approximately equal to zero and standard deviations equal to one, while compressive strength was retained in its original MPa measurements.
+
+However, since our selected algorithms are Multiple Linear Regression, Decision Tree Regression and Random Forest Regression, standardisation is not required for the final modelling. We therefore retained the original unscaled dataset as our primary modelling dataset.
+
+### Final Dataset Preparation
+
+At the end of preprocessing, we retained two versions of the dataset: the original cleaned dataset containing 1,030 observations and a separate dataset containing 1,005 unique observations.
+
+This approach allowed us to preserve the original information while giving us the opportunity to assess the effect of duplicate records during subsequent modelling.
+
+```{r}
+# Preserve all cleaned observations
+concrete_model_all <- concrete_clean
+
+# Create a dataset without exact duplicates
+concrete_model_unique <- unique(concrete_clean)
+
+# Compare dataset sizes
+cat("Original observations:", 
+    nrow(concrete_model_all), "\n")
+
+cat("Unique observations:", 
+    nrow(concrete_model_unique), "\n")
+
+cat("Duplicate observations:",
+    nrow(concrete_model_all) -
+    nrow(concrete_model_unique), "\n")
+```
