@@ -11,8 +11,15 @@ We began by examining the concrete dataset to understand its structure and ident
 Potential outliers were investigated to determine whether they represented genuine variations in concrete mixture characteristics or possible data errors. Duplicate records were also examined before deciding whether removal was appropriate. The original dataset was retained to ensure that all cleaning decisions could be traced and justified.
 
 ```{r}
+#Loading Libraries 
 library(janitor)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+```
 
+```{r}
+#Loading data 
 concrete_data <- read.csv("data/concrete_uci.csv")
 
 concrete_data <- clean_names(concrete_data)
@@ -105,7 +112,7 @@ data_ranges <- data.frame(
 print(data_ranges)
 ```
 
--   No negative observations were identified. We therefore found no reason to make corrections at this stage.
+- No negative observations were identified. We therefore found no reason to make corrections at this stage.
 
 **Outlier detection using the IQR method**
 
