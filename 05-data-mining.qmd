@@ -8,7 +8,7 @@ bibliography: references/refs-mining.bib
 
 This chapter predicts concrete compressive strength(MPa) from the laboratory mix and curing age.We are to fit three algorithms to increase the flexibility which are;Multiple linear regression,random forest and decision tree.Each of the algorithm is fitted on two predictor sets(8 original variables and 6 engineered variables) and compared on one common test set.
 
-## Loading Libraries
+### Loading Libraries
 ```{r}
 library(dplyr)
 library(tidyr)
@@ -17,7 +17,7 @@ library(rpart)
 library(rpart.plot)
 library(randomForest)
 ```
-## Loading Data 
+### Loading Data 
 ```{r}
 ct <-readRDS("data/concrete_transformed.rds")
 target <- ct$target
@@ -28,7 +28,8 @@ test_eval<- ct$unique$test
 f <- function(vars) reformulate(vars,response = target)
 ```
 
-Two rules protect the evaluation
+**Two rules that protect the evaluation**
+
 1. **Predictors are always named explicity**('raw_vars' or 'eng_vars')
 The saved tables also contain 'age_group','wcr_band' and 'meet_c25'.The last one is derived from the target so a formula such as 'strength~.' would leak the answer into the model.
 2. **One common test set**
@@ -36,10 +37,167 @@ The original-data models are trained on all observations but scored on 'test_eva
 
 To check no test specimen appears in either training set:
 ```{r}
+#leakage-check
+c(
+  overlap_with_unique_train = nrow(semi_join(test_eval, ct$unique$train, by = raw_vars)),
+  overlap_with_all_train    = nrow(semi_join(test_eval, ct$all$train,    by = raw_vars))
+)
+```
+**Interpretation:** 
+Both counts are zero
+
+## Evaluation Metrics
+```{r}
+# Metric-fn
+metrics <- function(actual, pred) {
+  c(MAE  = mean(abs(actual - pred)),
+    RMSE = sqrt(mean((actual - pred)^2)),
+    R2   = 1 - sum((actual - pred)^2) / sum((actual - mean(actual))^2))
+}
 ```
 
+RMSE and MAE are in MPa, so they can e read as typical prediction errors in the units an engineer uses.R^2 is the share of strength variation explained.
 
+## Modelling 
 
+For one training version, the function below fits six models: three algorithms y two predictor sets 
+**Multiple Linear Regression (MLR):** the baseline.The engineered set uses the standardized data, so its coefficients are comparable in size
+**Decision tree:** grown deep, then pruned at the complexity parameter('cp') with the lowest cross-validation error
+**Random forest** 500 trees, with 'mtry'(variables tried at each split) chosen by out-of-bag error
 
+```{r}
+#Fit function
+fit_models <- function(train, train_s, test, test_s, seed = 2026) {
+  set.seed(seed)
 
+  fit_dt <- function(vars) {
+    big <- rpart(f(vars), data = train, method = "anova",
+                 control = rpart.control(cp = 0.0005, minsplit = 10, xval = 10))
+    prune(big, cp = big$cptable[which.min(big$cptable[, "xerror"]), "CP"])
+  }
 
+  fit_rf <- function(vars) {
+    oob <- sapply(seq_along(vars), function(m)
+      tail(randomForest(f(vars), data = train, mtry = m, ntree = 500)$mse, 1))
+    randomForest(f(vars), data = train, mtry = which.min(oob),
+                 ntree = 500, importance = TRUE)
+  }
+
+  fits <- list(
+    mlr_raw = lm(f(raw_vars), data = train),
+    mlr_eng = lm(f(eng_vars), data = train_s),
+    dt_raw  = fit_dt(raw_vars),
+    dt_eng  = fit_dt(eng_vars),
+    rf_raw  = fit_rf(raw_vars),
+    rf_eng  = fit_rf(eng_vars)
+  )
+
+  preds <- list(
+    mlr_raw = predict(fits$mlr_raw, test),
+    mlr_eng = predict(fits$mlr_eng, test_s),
+    dt_raw  = predict(fits$dt_raw,  test),
+    dt_eng  = predict(fits$dt_eng,  test),
+    rf_raw  = predict(fits$rf_raw,  test),
+    rf_eng  = predict(fits$rf_eng,  test)
+  )
+
+  actual <- test[[target]]
+  tab <- data.frame(
+    Algorithm  = rep(c("Multiple linear regression", "Decision tree", "Random forest"), each = 2),
+    Predictors = rep(c("Original (8)", "Engineered (6)"), times = 3),
+    t(sapply(preds, metrics, actual = actual)),
+    row.names = NULL
+  )
+  list(fits = fits, preds = preds, table = tab)
+}
+```
+
+```{r}
+#Fit-run
+res_unique <- fit_models(ct$unique$train, ct$unique$train_scaled,
+                         test_eval, ct$unique$test_scaled)
+
+res_all    <- fit_models(ct$all$train, ct$all$train_scaled,
+                         test_eval, ct$all$test_scaled)
+```
+
+## Compare Model Performance 
+```{r}
+#Tbl-Performance
+#| tbl-cap: "Test-set performance, trained on the duplicate-free data."
+res_unique$table |>
+  mutate(across(c(MAE, RMSE, R2), ~ round(.x, 3))) |>
+  knitr::kable()
+```
+
+**Interpretation:**
+The random forest trained on the original eight predictors performed best on the test set (MAE 3.59 MPa, RMSE 4.95 MPa, R² = 0.911), followed by the decision tree (R² = 0.866) and multiple linear regression (R² = 0.604). The engineered predictors substantially improved the linear model (R² from 0.604 to 0.785), because the water-to-cement ratio and log age linearise relationships that a linear model otherwise cannot capture. They did not improve the decision tree or random forest, whose performance fell slightly, because the engineered set replaces separate ingredient amounts with aggregates and a tree can already represent non-linear effects by splitting. Overall, the results show that concrete strength depends on non-linear interactions among ingredients and age, which tree-based methods capture better than a linear model.
+
+### Do duplicates change the conclusion?
+```{r}
+#Tbl-duplicates
+#| tbl-cap: "Effect of keeping exact duplicates in the training data."
+bind_rows(
+  mutate(res_unique$table, Training = "Duplicate-free (1,005)"),
+  mutate(res_all$table,    Training = "All observations (1,030)")
+) |>
+  select(Training, Algorithm, Predictors, RMSE, R2) |>
+  mutate(across(c(RMSE, R2), ~ round(.x, 3))) |>
+  knitr::kable()
+```
+
+**Interpretation:**
+Retaining the 25 exact duplicate observations made little difference to model performance. Test RMSE changed by less than 0.06 MPa for linear regression and random forest, and the ranking of the models was identical in both versions. The decision tree on the original predictors was the most sensitive, with RMSE rising from 6.07 to 6.49 MPa, which is consistent with the instability of single trees and with duplicated rows influencing tree growth and pruning. Because duplicates add no independent information and can give some specimens extra weight, the duplicate-free dataset was used for the primary results, and the conclusions do not depend on this choice.
+
+##Inspect the best models 
+### Predicted Vs Actual 
+```{r}
+#fig-pred-actual
+best_name <- "rf_raw"
+
+data.frame(actual = test_eval[[target]],
+           predicted = res_unique$preds[[best_name]]) |>
+  ggplot(aes(actual, predicted)) +
+  geom_point(alpha = 0.5, colour = "steelblue") +
+  geom_abline(colour = "red") +
+  labs(x = "Actual strength (MPa)", y = "Predicted strength (MPa)",
+       title = "Random forest (original predictors): predicted vs actual") +
+  theme_minimal()
+#It shows how each point is a test specimen
+```
+**Interpretation**
+The random forest's predictions follow the line of perfect agreement closely across the test set, confirming the high R² of 0.911. Agreement is strongest for low- and medium-strength concrete (below about 50 MPa). For the strongest specimens (above about 55 MPa), predictions fall systematically below the actual values, so the model under-predicts high-strength concrete. This is a known limitation of tree-based models, which average the values of training observations and therefore cannot predict beyond the range they have seen, and very few specimens in the dataset exceed 60 MPa. A few mid-range specimens are also over-predicted by more than 10 MPa, indicating mixtures that the model finds harder to place.
+
+### Residuals 
+```{r}
+#fig-residuals
+data.frame(predicted = res_unique$preds[[best_name]],
+           residual  = test_eval[[target]] - res_unique$preds[[best_name]]) |>
+  ggplot(aes(predicted, residual)) +
+  geom_point(alpha = 0.5) +
+  geom_hline(yintercept = 0, colour = "red") +
+  labs(x = "Predicted (MPa)", y = "Residual (MPa)",
+       title = "Residuals on the test set") +
+  theme_minimal()
+#The error aganist the prediction
+```
+**Interpretation:**
+The residuals are centred on zero with no strong overall bias, and most prediction errors lie within ±10 MPa, which is consistent with the reported RMSE of 4.95 MPa. The spread of the residuals increases at higher predicted strengths, showing that the model is less precise for strong concrete. At high predicted values the residuals are mostly positive, meaning actual strength exceeds the prediction, and a small number of specimens have errors of 15 to 22 MPa. No curved pattern is visible, which suggests the random forest has captured the main non-linear relationships between the mix and strength. The pattern suggests that errors are larger where strengths are higher and observations are fewer.
+
+### Where are the largest errors?
+```{r}
+#tbl-error-by-age
+#| tbl-cap: "Test error by curing-age group."
+test_eval |>
+  mutate(pred = res_unique$preds[[best_name]],
+         abs_err = abs(concrete_compressive_strength - pred)) |>
+  group_by(age_group) |>
+  summarise(specimens = n(), MAE = round(mean(abs_err), 2), .groups = "drop") |>
+  knitr::kable()
+```
+
+**Interpretation**
+Prediction error was similar across curing-age groups, with a mean absolute error of 3.55 MPa for early (n = 46), 3.74 MPa for standard (n = 104) and 3.33 MPa for long-term specimens (n = 52). The model therefore does not appear to favour one curing stage. The slightly higher error in the standard group may be because the 8 to 28 day range holds the largest number and widest variety of mixtures, including the 28-day tests used for design acceptance. Because early-age concrete has much lower strength, the same absolute error represents a larger relative error there. The long-term group is the smallest and its estimate is the least reliable, so differences of a few tenths of an MPa between groups should not be over-interpreted.
+
+##Conclusion
+Taken together, the three diagnostics show a model that is accurate and unbiased for most concrete, with a typical error of about 3.6 MPa (MAE) and a tendency to under-predict very strong concrete. Errors are fairly uniform across curing ages. These results support using the model to screen concrete mixtures, while laboratory testing remains necessary for acceptance decisions.
