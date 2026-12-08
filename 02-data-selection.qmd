@@ -30,8 +30,7 @@ The dataset was selected because compressive strength is a direct indicator of s
 ## IDA for UCI Data
 ```{r}
 #Loading data 
-library()
-df<-read_excel("concrete/Concrete_Data.xls")
+df<-read.csv("data/concrete_uci.csv")
 head(df)
 ```
 ```{r}
@@ -48,11 +47,12 @@ summary(df)
 ```
 ```{r}
 #Missing Values 
-colSums(is.na(df))
+colSums(is.na(df)) #There are no missing values 
 ```
 ```{r}
 #Duplicate rows
 sum(duplicated(df))
+#There are duplicate values 
 ```
 ```{r}
 #Unique values
@@ -213,7 +213,7 @@ str(df_sites)
 summary(df_sites)
 ```
 ```{r}
-colSums(is.na(df_sites))
+colSums(is.na(df_sites)) #There are no missing values 
 ```
 ```{r}
 table(df_sites$high_risk)
