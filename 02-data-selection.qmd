@@ -15,49 +15,17 @@ df_sites <- fread("data/simulated_sites.csv")
 
 It is the first stage of the Knowledge Discovery in Databases (KDD) This is where the data relevant to the problem is identified before cleaning or modelling begins(Fayyad et al.,1996).The project wants to find out whether quality, process and approval factors can identify buildings at high risk of structural failure before they collapse in Kenya.
 
-The problem has become so frequent and real.A report counts 100 buildings have collapsed in Kenya since 1996,with 2026 the worst year yet.(@NationAfrica2026).An audit by the National Construction Authority (NCA) on 14925 buildings showed 10791 of them were unsafe while 723 were very dangerous.Only 2194 buildings were considered safe,(@standard2026) which shows how much structural risk already exist in the building stock.
+The problem has become so frequent and real.A report counts 100 buildings have collapsed in Kenya since 1996,with 2026 the worst year yet.[@NationAfrica2026].An audit by the National Construction Authority (NCA) on 14925 buildings showed 10791 of them were unsafe while 723 were very dangerous.Only 2194 buildings were considered safe,[@standard2026] which shows how much structural risk already exist in the building stock.
 
 ## Why two data sources were used 
 Collapse risk depends on two kind of evidence which include: Material evidence that is how strong the concrete is and Process evidence which explains whether the building was supervised,inspected,approved and built by a competent contrator.
-No single open dataset covers both kinds of evidence for Kenya.Records are held by separate agencies and coverage reports describe approval process among key agencies(@nationAfrica2026).Since there are no openly available Kenyan datasetn collapse risk,we decided to combine a real dataset for material evidence with a simulated dataset for process evidence then link them.
+No single open dataset covers both kinds of evidence for Kenya.Records are held by separate agencies and coverage reports describe approval process among key agencies[@nationAfrica2026].Since there are no openly available Kenyan datasetn collapse risk,we decided to combine a real dataset for material evidence with a simulated dataset for process evidence then link them.
 
 ## UCI Concrete Compressive Strength dataset(real data)
 The dataset was created by Yeh(1998) and is held in the UCI Machine Learning Repository where it contains 1030 instances and 9 attributes.Each row is a laboratory concrete mix with its measured compressive strength.
 The 8 columns include:Cement,Blast furnace slang, fly ash,water,superplasticizer,coarse aggregate,fine aggregate (all in kg per cubic meter),age in days.The target variable is compressive strength in megapascals(MPa),the same quantity measured by concrete cube tests on construction sites.
 
 The dataset was selected because compressive strength is a direct indicator of structural quality,the data is open and documented.
-
-## IDA for UCI Data
-```{r}
-#Loading data 
-df<-read.csv("data/concrete_uci.csv")
-head(df)
-```
-```{r}
-#Rows and columns
-dim(df)
-```
-```{r}
-#Variable type 
-str(df)
-```
-```{r}
-#Descriptive statistics 
-summary(df)
-```
-```{r}
-#Missing Values 
-colSums(is.na(df)) #There are no missing values 
-```
-```{r}
-#Duplicate rows
-sum(duplicated(df))
-#There are duplicate values 
-```
-```{r}
-#Unique values
-sapply(df, function(x) length(unique(x)))
-```
 
 ## Simulated construction site data
 
@@ -199,25 +167,3 @@ df_sites[1:6, .(
 
 The mining in later chapters uses only the region, the observable conditions, and the substandard label. The compliance status and strength are left out because they aren’t visible to an inspector on site, and strength directly determines the label.
 
-
-##IDA for simulated data 
-```{r}
-#Rows and column
-dim(df_sites)
-```
-```{r}
-#Variables types
-str(df_sites)
-```
-```{r}
-summary(df_sites)
-```
-```{r}
-colSums(is.na(df_sites)) #There are no missing values 
-```
-```{r}
-table(df_sites$high_risk)
-```
-```{r}
-round(prop.table(table(df_sites$high_risk)),3)
-```

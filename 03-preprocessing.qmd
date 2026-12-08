@@ -76,7 +76,6 @@ cat("Duplicate observations:",
 
 ```{r}
 # Remove exact duplicate records in a separate dataset
-library(dplyr)
 concrete_unique <- distinct(concrete_clean)
 
 # Compare dataset sizes
