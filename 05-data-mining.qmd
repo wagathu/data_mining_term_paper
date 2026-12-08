@@ -3,19 +3,40 @@ bibliography: references/refs-mining.bib
 ---
 
 # Data mining
-## Predicting concrete strength (UCI)
-### Introduction
+# Predicting concrete strength (UCI)
+## Introduction
 
 This chapter predicts concrete compressive strength(MPa) from the laboratory mix and curing age.We are to fit three algorithms to increase the flexibility which are;Multiple linear regression,random forest and decision tree.Each of the algorithm is fitted on two predictor sets(8 original variables and 6 engineered variables) and compared on one common test set.
 
+## Loading Libraries
+```{r}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(rpart)
+library(rpart.plot)
+library(randomForest)
+```
+## Loading Data 
+```{r}
+ct <-readRDS("data/concrete_transformed.rds")
+target <- ct$target
+raw_vars <-ct$predictors$original
+eng_vars <-ct$predictors$engineered
 
+test_eval<- ct$unique$test
+f <- function(vars) reformulate(vars,response = target)
+```
 
+Two rules protect the evaluation
+1. **Predictors are always named explicity**('raw_vars' or 'eng_vars')
+The saved tables also contain 'age_group','wcr_band' and 'meet_c25'.The last one is derived from the target so a formula such as 'strength~.' would leak the answer into the model.
+2. **One common test set**
+The original-data models are trained on all observations but scored on 'test_eval',so the two training versions are directly compared
 
-
-
-
-
-
+To check no test specimen appears in either training set:
+```{r}
+```
 
 
 
