@@ -3,3 +3,292 @@ bibliography: references/refs-transformation.bib
 ---
 
 # Data transformation
+
+## Introduction
+
+This chapter prepares the laboratory data to predict concrete compressive strength in megapascals (MPa). We split the duplicate-free observations into training and test sets, explore the training data, create numerical and categorical predictors, and save scaled and unscaled versions for modelling. The simulated Kenyan site data remain unchanged because they address a different question: can observed site conditions predict whether concrete is substandard?
+
+## Select appropriate cleaned dataset
+
+We load the laboratory data, standardize the column names and create the two versions.
+
+- **Original dataset:** all observations, including exact duplicates.
+- **Duplicate-free dataset:** one copy of each exact repeated row.
+
+```{r}
+library(janitor)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+# Load the laboratory data and standardize the column names
+concrete_all <- read.csv("data/concrete_uci.csv") |>
+  clean_names()
+
+# duplicate-free version
+concrete_unique <- distinct(concrete_all)
+# Define the target and the original predictors
+target <- "concrete_compressive_strength"
+raw_vars <- c("cement", "blast_furnace_slag", "fly_ash", "water", "superplasticizer", "coarse_aggregate", "fine_aggregate", "age")
+
+# check if any column is missing
+stopifnot(all(c(raw_vars, target) %in% names(concrete_all)))
+# Compare the sizes of the two versions
+data.frame(
+  Dataset = c("Original", "Duplicate-free"),
+  Observations = c(nrow(concrete_all), nrow(concrete_unique))
+)
+```
+
+**Interpretation:** The preprocessing chapter reports 1,030 observations, of which 25 are exact duplicates, leaving 1,005 distinct observations. Both versions follow the same transformation steps.
+
+## Split the dataset into training and testing data
+
+```{r}
+split_data <- function(df, prop = 0.8, seed = 2026){
+	set.seed(seed)
+	groups <- distinct(df[raw_vars])
+  train_rows <- sample(nrow(groups), floor(prop * nrow(groups)))
+  groups$set <- ifelse(seq_len(nrow(groups)) %in% train_rows, "train", "test")
+  df <- left_join(df, groups, by = raw_vars)
+  list(
+    train = df |> filter(set == "train") |> select(-set),
+    test  = df |> filter(set == "test")  |> select(-set)
+  )
+}
+```
+
+```{r}
+all_split    <- split_data(concrete_all)
+unique_split <- split_data(concrete_unique)
+sapply(all_split, nrow)
+sapply(unique_split, nrow)
+```
+
+### Check data leakage
+
+We check that no combination of predictor values appears in both the training and testing sets. A count of zero means no specimen in the test set has the same ingredient amounts and curing age as a training specimen.
+
+```{r}
+all_overlap    <- semi_join(all_split$test,    all_split$train,    by = raw_vars)
+unique_overlap <- semi_join(unique_split$test, unique_split$train, by = raw_vars)
+stopifnot(
+  nrow(all_overlap) == 0,
+  nrow(unique_overlap) == 0,
+  nrow(all_split$train)    + nrow(all_split$test)    == nrow(concrete_all),
+  nrow(unique_split$train) + nrow(unique_split$test) == nrow(concrete_unique)
+)
+c(original_overlap = nrow(all_overlap), unique_overlap = nrow(unique_overlap))
+```
+**Interpretation:** Both have zero overlapping predictor combinations between their training and testing sets, and no observations were lost in the split. This reduces the risk of data leakage and supports a reliable model evaluation
+
+## Exploratory data analysis
+
+Before creating features, we examine the training data. This analysis uses training data only, so the testing data stay unseen.
+
+### Examining Skewness
+
+Skewness measures the asymmetry of a distribution. A positive value means a longer tail toward high values, a negative value a longer tail toward low values, and a value near zero a roughly symmetric distribution.
+
+```{r}
+skewness <- function(x) mean((x - mean(x))^3) /
+  mean((x - mean(x))^2)^1.5
+sort(round(sapply(all_split$train, skewness), 2),
+     decreasing = TRUE)
+```
+**Interpretation:** Variables with large positive skewness have a few very high values. Curing age is the clearest case.
+
+### Examining correlation with concrete strength
+
+```{r}
+raw_cor <- cor(all_split$train)[, target]
+round(sort(raw_cor[names(raw_cor) != target],
+           decreasing = TRUE), 2)
+```
+**Interpretation:** Correlations range from -1 to +1. A positive value means higher values of the predictor tend to go with higher strength, and a negative value means the reverse. Correlation does not establish causation or account for interactions among ingredients.
+
+## Feature engineering
+
+Feature engineering creates variables from existing measurements that may describe the problem more directly. We create four numerical features:
+
+- **Total binder:** cement, blast furnace slag and fly ash combined.
+- **Water-to-cement ratio:** water relative to cement.
+- **Water-to-binder ratio:** water relative to total binder.
+- **Log age:** the natural logarithm of curing age.
+
+Each feature is calculated row by row from the predictors, so the same function is applied to every training and testing set.
+
+```{r}
+add_features <- function(df) {stopifnot(all(df$cement > 0), all(df$age > 0))
+  df |>
+    mutate(
+      total_binder       = cement + blast_furnace_slag + fly_ash,
+      water_cement_ratio = water / cement,
+      water_binder_ratio = water / total_binder,
+      log_age            = log(age)
+    )
+}
+all_split$train    <- add_features(all_split$train)
+all_split$test     <- add_features(all_split$test)
+unique_split$train <- add_features(unique_split$train)
+unique_split$test  <- add_features(unique_split$test)
+
+head(
+  round(all_split$train[c("water", "cement", "total_binder",
+                          "water_cement_ratio", "water_binder_ratio",
+                          "age", "log_age")], 3)
+)
+```
+
+### visualizing engineered features
+
+```{r}
+all_split$train |>
+  transmute(
+    strength = concrete_compressive_strength,
+    `Age (days)` = age,
+    `Log of age` = log_age,
+    `Water-to-cement ratio` = water_cement_ratio
+  ) |>
+  pivot_longer(-strength, names_to = "Variable", values_to = "Value") |>
+  ggplot(aes(Value, strength)) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(method = "lm", se = FALSE, colour = "red") +
+  facet_wrap(~Variable, scales = "free_x") +
+  labs(
+    x = "Predictor value",
+    y = "Compressive strength (MPa)",
+    title = "Engineered features and concrete strength"
+  ) +
+  theme_minimal()
+```
+**Interpretation:** The red lines show linear trends, and the points show the spread among specimens. Compare the straight-line fit for age and log age to see whether the logarithm gives a more linear pattern.
+
+## Assessing multicollinearity
+
+Multicollinearity occurs when predictors are strongly related to one another, which makes it hard for a regression to separate their individual effects. We use the Variance Inflation Factor (VIF): a value of 1 means a predictor is unrelated to the others, and larger values mean stronger overlap.
+
+We compare the original predictors with an engineered set. The engineered set replaces the three binder ingredients and water with total binder and the water-to-cement ratio, and replaces age with log age. Water-to-binder ratio is kept as a separate feature but left out of this set, because it carries overlapping information with the water-to-cement ratio.
+
+```{r}
+vif_values <- function(df, vars) {
+  sapply(vars, function(v) {
+    r2 <- summary(lm(reformulate(setdiff(vars, v), response = v), data = df))$r.squared
+    1 / (1 - r2)
+  })
+}
+eng_vars <- c("total_binder", "water_cement_ratio", "superplasticizer","coarse_aggregate", "fine_aggregate", "log_age")
+raw_vif <- round(vif_values(all_split$train, raw_vars), 2)
+eng_vif <- round(vif_values(all_split$train, eng_vars), 2)
+raw_vif
+eng_vif
+```
+**Interpretation:** The highest VIF is 7.37 for the original predictors and 4.43 for the engineered set, so the engineered predictors overlap less. This matters mainly for regression models. Tree-based models are less affected.
+
+## 7. Creating categorical variables
+
+We create two categorical variables that make mixture characteristics easier to describe.
+
+- **Curing-age group:** early (7 days or less), standard (8 to 28 days) and long-term (over 28 days).
+- **Water-to-cement ratio band:** below 0.40, 0.40 to below 0.50, 0.50 to below 0.60, and 0.60 or above.
+
+These are descriptive groupings. They are not included in the predictor sets unless the modelling chapter adds them. The water-to-cement band is built from a numerical predictor already in the engineered set, so using both repeats the same information.
+
+
+```{r}
+add_categories <- function(df) {
+  df |>
+    mutate(
+      age_group = cut(age, breaks = c(0, 7, 28, Inf),
+                      labels = c("Early (7 days or less)", "Standard (8 to 28 days)", "Long-term (over 28 days)")),
+      wcr_band  = cut(water_cement_ratio, breaks = c(0, 0.4, 0.5, 0.6, Inf), right = FALSE,
+                      labels = c("Below 0.40", "0.40 to 0.50", "0.50 to 0.60", "0.60 or above")),
+      meets_c25 = factor(concrete_compressive_strength >= 25, levels = c(FALSE, TRUE),
+                         labels = c("Below 25 MPa", "25 MPa or above"))
+    )
+}
+all_split$train    <- add_categories(all_split$train)
+all_split$test     <- add_categories(all_split$test)
+unique_split$train <- add_categories(unique_split$train)
+unique_split$test  <- add_categories(unique_split$test)
+
+colSums(is.na(all_split$train[c("age_group", "wcr_band", "meets_c25")]))
+table(all_split$train$age_group, all_split$train$wcr_band)
+```
+### Strength across categories
+
+For description only, we report how many specimens fall in each combination, their mean strength, and the share with strength of at least 25 MPa. The 25 MPa value is a project-defined benchmark, not a universal safety standard. It is calculated inside this summary and is **not stored** in any dataset, because it is derived from the target and must never be used as a model input.
+
+```{r}
+all_split$train |>
+  group_by(age_group, wcr_band) |>
+  summarise(
+    specimens = n(),
+    mean_strength = round(mean(concrete_compressive_strength), 1),
+    pct_at_least_25_mpa = round(100 * mean(concrete_compressive_strength >= 25), 1),
+    .groups = "drop"
+  )
+```
+
+**Interpretation:** Mean strength rises with curing age and falls as the water-to-cement ratio increases. Early specimens with a ratio of 0.60 or above average 13.7 MPa, and only 5.5% reach 25 MPa. Long-term specimens with a ratio below 0.40 average 66.4 MPa, and all reach 25 MPa. Group sizes range from 22 to 251 specimens, so averages from the smaller groups should be read cautiously.
+
+## Standardizing the engineered predictor set
+
+The engineered predictors are measured on different scales: ingredients in kg/m³, and the water-to-cement ratio and log age with no units. Z-score standardization puts them on a common scale:
+
+$$
+Z = \frac{X - \mu}{\sigma}
+$$
+
+where $X$ is the original value, $\mu$ the training mean and $\sigma$ the training standard deviation. We calculate $\mu$ and $\sigma$ from each version's **training data only** and apply those same values to the test data, so no information from the test set enters the preparation.
+
+Only the six engineered predictors in `eng_vars` are scaled. The target stays in MPa and the categorical variables are unchanged. The unscaled tables are also kept for interpretation and for tree-based models.
+
+Both versions are evaluated on the common duplicate-free test set. Each version scales that test set with its own training means and standard deviations.
+
+```{r}
+scale_with_train <- function(train, test, vars) {
+  centers <- vapply(train[vars], mean, numeric(1))
+  sds     <- vapply(train[vars], sd,   numeric(1))
+
+  if (any(sds == 0)) stop("At least one predictor has zero variance.")
+
+  train[vars] <- as.data.frame(scale(train[vars], center = centers, scale = sds))
+  test[vars]  <- as.data.frame(scale(test[vars],  center = centers, scale = sds))
+  list(train = train, test = test, centers = centers, sds = sds)
+}
+test_common <- unique_split$test
+
+all_scaled    <- scale_with_train(all_split$train,    test_common, eng_vars)
+unique_scaled <- scale_with_train(unique_split$train, test_common, eng_vars)
+```
+
+### Verifying standardization
+
+```{r}
+data.frame(
+  predictor = eng_vars,
+  mean_train = round(colMeans(all_scaled$train[eng_vars]), 3),
+  sd_train = round(sapply(all_scaled$train[eng_vars], sd), 3),
+  mean_test = round(colMeans(all_scaled$test[eng_vars]), 3),
+  sd_test = round(sapply(all_scaled$test[eng_vars], sd), 3),
+  row.names = NULL
+)
+```
+**Interpretation:** The standardized training predictors have mean 0 and standard deviation 1. The test set uses the training values, so its means and standard deviations differ somewhat from 0 and 1. This is expected and shows that the test set did not set its own scale.
+
+## Saving the transformed datasets
+
+```{r}
+concrete_transformed <- list(
+  all = list(train = all_split$train, test = all_split$test,
+             train_scaled = all_scaled$train, test_scaled = all_scaled$test),
+  unique = list(train = unique_split$train, test = unique_split$test,
+                train_scaled = unique_scaled$train, test_scaled = unique_scaled$test),
+  target = target,
+  predictors = list(original = raw_vars, engineered = eng_vars)
+)
+
+saveRDS(concrete_transformed, "data/concrete_transformed.rds")
+file.exists("data/concrete_transformed.rds")
+```
