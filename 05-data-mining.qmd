@@ -3,3 +3,22 @@ bibliography: references/refs-mining.bib
 ---
 
 # Data mining
+## Predicting concrete strength (UCI)
+### Introduction
+
+This chapter predicts concrete compressive strength(MPa) from the laboratory mix and curing age.We are to fit three algorithms to increase the flexibility which are;Multiple linear regression,random forest and decision tree.Each of the algorithm is fitted on two predictor sets(8 original variables and 6 engineered variables) and compared on one common test set.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
