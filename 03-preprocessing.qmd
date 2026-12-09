@@ -4,11 +4,11 @@ bibliography: references/refs-preprocessing.bib
 
 # Data cleaning and pre-processing
 
-## Data Cleaning
+Following the data selection stage, we examined the selected concrete dataset to identify data quality issues and determine the appropriate cleaning procedures before further analysis and modelling. This involved checking the dataset structure, missing values, duplicate records, variable types, unusual values and potential outliers.
 
-We began by examining the concrete dataset to understand its structure and identify any issues that could affect our analysis. The dataset contained **1,030 observations and 9 variables**.
+## 1. Data Inspection
 
-Potential outliers were investigated to determine whether they represented genuine variations in concrete mixture characteristics or possible data errors. Duplicate records were also examined before deciding whether removal was appropriate. The original dataset was retained to ensure that all cleaning decisions could be traced and justified.
+We began by examining the structure and dimensions of the dataset to understand the information available for analysis.
 
 ```{r}
 #Loading Libraries 
@@ -33,7 +33,9 @@ concrete_clean <- concrete_raw
 dim(concrete_clean)
 ```
 
-## **1. Missing values assessment**
+## **2. Missing values assessment**
+
+We checked the dataset for missing values across all nine variables.
 
 ```{r}
 colSums(is.na(concrete_clean))
@@ -41,7 +43,9 @@ colSums(is.na(concrete_clean))
 
 Our initial assessment showed that there were no missing values in any of the nine variables. Therefore, we did not need to carry out data imputation, and all observations were retained at this stage.
 
-## **2. Checking for duplicate records**
+## **3. Checking for duplicate records**
+
+We examined the dataset for exact duplicate observations to establish whether repeated records could influence the modelling results.
 
 We identified **25 exact duplicate observations**, representing approximately **2.43%** of the original dataset. We examined these records because repeated observations can give certain data points additional influence during modelling.
 
@@ -89,7 +93,9 @@ We examined the structure of the dataset and confirmed that all nine variables w
 str(concrete_clean)
 ```
 
-### Checking for Negative and Unusual Values
+### 4.Checking for Negative and Unusual Values
+
+We checked for negative values because the concrete ingredient measurements, curing age and compressive strength should not contain negative observations.
 
 ```{r}
 # Check for negative values in each variable
@@ -99,6 +105,8 @@ negative_values <- sapply(concrete_clean, function(x) {
 
 negative_values
 ```
+
+We also examined the minimum and maximum values of each variable to identify unusual measurements.
 
 ```{r}
 # Minimum and maximum values
@@ -111,9 +119,11 @@ data_ranges <- data.frame(
 print(data_ranges)
 ```
 
-- No negative observations were identified. We therefore found no reason to make corrections at this stage.
+-   No negative observations were identified. We therefore found no reason to make corrections at this stage.
 
-**Outlier detection using the IQR method**
+### 5. Outlier detection using the IQR method
+
+We used the Interquartile Range (IQR) method to identify potential outliers in the dataset. Observations outside 1.5 times the IQR below the first quartile or above the third quartile were flagged for further examination.
 
 ```{r}
 # Function to identify potential outliers using IQR
@@ -135,23 +145,23 @@ outlier_counts <- sapply(concrete_clean, identify_outliers)
 outlier_counts
 ```
 
-The analysis flagged **89 potential outlier observations** across the nine variables.
+The analysis identified **89 potential outlier flags across the nine variables**. Concrete age had the highest number of potential outlier flags (59), followed by superplasticizer (10) and water (9).
 
-Concrete age had the highest number of potential outliers (59), followed by superplasticizer (10) and water (9). We also used boxplots to visualise these observations.
+We did not automatically remove these values because unusual measurements may represent genuine variations in concrete mixtures and curing periods. They were therefore retained for further analysis.
 
-We did not automatically remove the flagged values because unusual measurements may represent genuine differences in concrete mixtures and curing ages. They were therefore retained for further analysis.
+### 7. Visualising the outliers
 
-**Visualising the outliers**
+We also used boxplots to visualise the distribution of the variables and examine the potential outliers identified through the IQR method.
 
 ```{r}
 
-# Load required packages
+# Loading required packages
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
 
-# Reshape the concrete dataset
+# Reshaping the concrete dataset
 concrete_long <- concrete_clean %>%
   pivot_longer(
     cols = everything(),
@@ -216,62 +226,4 @@ ggplot(concrete_long, aes(x = "", y = Value)) +
 
 ```
 
-**Standardising the predictor variables**
-
-```{r}
-
-# Identify predictor variables
-predictors <- setdiff(
-  names(concrete_clean),
-  "concrete_compressive_strength"
-)
-
-# Standardise predictor variables
-concrete_scaled <- concrete_clean
-
-concrete_scaled[predictors] <- scale(
-  concrete_clean[predictors]
-)
-
-# Check the first six observations
-head(concrete_scaled)
-
-# Check means after standardisation
-round(sapply(concrete_scaled[predictors], mean), 3)
-
-# Check standard deviations
-round(sapply(concrete_scaled[predictors], sd), 3)
-
-# Confirm dataset dimensions
-dim(concrete_scaled)
-
-```
-
-We also explored standardisation of the eight predictor variables to understand the differences in their measurement scales. The standardised variables had means approximately equal to zero and standard deviations equal to one, while compressive strength was retained in its original MPa measurements.
-
-However, since our selected algorithms are Multiple Linear Regression, Decision Tree Regression and Random Forest Regression, standardisation is not required for the final modelling. We therefore retained the original unscaled dataset as our primary modelling dataset.
-
-### Final Dataset Preparation
-
-At the end of preprocessing, we retained two versions of the dataset: the original cleaned dataset containing 1,030 observations and a separate dataset containing 1,005 unique observations.
-
-This approach allowed us to preserve the original information while giving us the opportunity to assess the effect of duplicate records during subsequent modelling.
-
-```{r}
-# Preserve all cleaned observations
-concrete_model_all <- concrete_clean
-
-# Create a dataset without exact duplicates
-concrete_model_unique <- unique(concrete_clean)
-
-# Compare dataset sizes
-cat("Original observations:", 
-    nrow(concrete_model_all), "\n")
-
-cat("Unique observations:", 
-    nrow(concrete_model_unique), "\n")
-
-cat("Duplicate observations:",
-    nrow(concrete_model_all) -
-    nrow(concrete_model_unique), "\n")
-```
+The boxplots provided a visual assessment of the distributions and highlighted observations that differed considerably from the central values. These observations were retained because they were not confirmed to be data-entry errors.

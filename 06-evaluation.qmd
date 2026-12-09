@@ -49,10 +49,10 @@ The forest's errors are similar across curing ages: 3.55 MPa for early specimens
 
 Several points limit how far the results can be pushed.
 
-- **One split.** All results come from one grouped train-test split. A different split could give slightly different numbers.
-- **Model chosen on the test set.** The best of six models was picked using the same test set it is scored on, so its test accuracy may be slightly optimistic. Small gaps, such as MAE 3.59 against 3.84 for the forest on the two predictor sets, should not be over-interpreted.
-- **No leakage.** No combination of ingredient amounts and curing age appears in both the training and test sets, so the scores are not inflated by repeated mixes.
-- **Laboratory data.** The 1,030 mixes come from one laboratory dataset. Kenyan cement, sand and site practices may differ, so the model needs testing on local data before real use.
+-   **One split.** All results come from one grouped train-test split. A different split could give slightly different numbers.
+-   **Model chosen on the test set.** The best of six models was picked using the same test set it is scored on, so its test accuracy may be slightly optimistic. Small gaps, such as MAE 3.59 against 3.84 for the forest on the two predictor sets, should not be over-interpreted.
+-   **No leakage.** No combination of ingredient amounts and curing age appears in both the training and test sets, so the scores are not inflated by repeated mixes.
+-   **Laboratory data.** The 1,030 mixes come from one laboratory dataset. Kenyan cement, sand and site practices may differ, so the model needs testing on local data before real use.
 
 ## Does the model support the objectives?
 
@@ -71,4 +71,3 @@ The laboratory model describes how concrete strength responds to mix and curing.
 ## Conclusion
 
 The random forest on the original eight predictors is the preferred model, with a test MAE of 3.59 MPa and an R² of 0.911. Feature engineering helps linear regression but not the tree-based models, and the duplicate records do not change the conclusions. Results come from one split of laboratory data, so they show that the method works, and they need local data before operational use.
-
