@@ -2,7 +2,7 @@
 bibliography: references/refs-selection.bib
 ---
 
-# Data selection:Susanleah
+# Data selection: Susanleah
 
 ```{r}
 #| label: setup-selection
@@ -17,15 +17,9 @@ It is the first stage of the Knowledge Discovery in Databases (KDD) This is wher
 
 The problem has become so frequent and real.A report counts 100 buildings have collapsed in Kenya since 1996,with 2026 the worst year yet.[@NationAfrica2026].An audit by the National Construction Authority (NCA) on 14925 buildings showed 10791 of them were unsafe while 723 were very dangerous.Only 2194 buildings were considered safe,[@standard2026] which shows how much structural risk already exist in the building stock.
 
-<<<<<<< HEAD
-## Why two data sources were used 
-Collapse risk depends on two kind of evidence which include: Material evidence that is how strong the concrete is and Process evidence which explains whether the building was supervised,inspected,approved and built by a competent contrator.
-No single open dataset covers both kinds of evidence for Kenya.Records are held by separate agencies and coverage reports describe approval process among key agencies[@nationAfrica2026].Since there are no openly available Kenyan datasetn collapse risk,we decided to combine a real dataset for material evidence with a simulated dataset for process evidence then link them.
-=======
 ## Why two data sources were used
 
 Collapse risk depends on two kind of evidence which include: Material evidence that is how strong the concrete is and Process evidence which explains whether the building was supervised,inspected,approved and built by a competent contrator. No single open dataset covers both kinds of evidence for Kenya.Records are held by separate agencies and coverage reports describe approval process among key agencies(@nationAfrica2026).Since there are no openly available Kenyan datasetn collapse risk,we decided to combine a real dataset for material evidence with a simulated dataset for process evidence then link them.
->>>>>>> 71014b3 (Update data selection and preprocessing)
 
 ## UCI Concrete Compressive Strength dataset(real data)
 
@@ -33,14 +27,11 @@ The dataset was created by Yeh(1998) and is held in the UCI Machine Learning Rep
 
 The dataset was selected because compressive strength is a direct indicator of structural quality,the data is open and documented.
 
-<<<<<<< HEAD
-=======
 ## IDA for UCI Data
 
 ```{r}
 #Loading data 
-library()
-df<-read_excel("concrete/Concrete_Data.xls")
+df <- data.table::fread("data/concrete_uci.csv")
 head(df)
 ```
 
@@ -74,7 +65,6 @@ sum(duplicated(df))
 sapply(df, function(x) length(unique(x)))
 ```
 
->>>>>>> 71014b3 (Update data selection and preprocessing)
 ## Simulated construction site data
 
 Records of individual construction site inspections in Kenya are not publicly available. Therefore, to support the second part of this study, a site-level data set was simulated and calibrated against published national inspection figures and reported evidence on construction materials and practices.
@@ -147,7 +137,7 @@ $$
 where $\pi_{j,1}$ and $\pi_{j,0}$ are the probabilities of good practice among compliant and non compliant sites respectively (@tbl-conditions). The conditions were drawn independently given compliance, so that non compliant sites tend to show several lapses together, as reported in investigations of building failures.
 
 | Condition | Good practice (coded 1) | $\pi_{j,1}$ | $\pi_{j,0}$ | Role |
-|:---|:---|---:|---:|:---|
+|:--------------|:--------------|--------------:|--------------:|:--------------|
 | Qualified supervisor | Qualified supervisor on site | 0.90 | 0.30 | Affects strength |
 | Cement source | Cement from a verified dealer | 0.85 | 0.35 | Affects strength |
 | Sand | Washed sand | 0.30 | 0.05 | Affects strength |
@@ -199,7 +189,7 @@ df_sites[1:6, .(
 @tbl-columns describes the variables and their role in the analysis.
 
 | Variable | Description | Role in the analysis |
-|:---|:---|:---|
+|:-----------------------|:-----------------------|:-----------------------|
 | `site_id` | Site identifier | Identifier |
 | `region` | NCA region | Feature |
 | `qualified_supervisor`, `cement_verified`, `sand_washed`, `curing_days` | Conditions that affect strength | Features |
@@ -211,9 +201,7 @@ df_sites[1:6, .(
 
 The mining in later chapters uses only the region, the observable conditions, and the substandard label. The compliance status and strength are left out because they aren’t visible to an inspector on site, and strength directly determines the label.
 
-<<<<<<< HEAD
-=======
-##IDA for simulated data
+## IDA for simulated data
 
 ```{r}
 #Rows and column
@@ -234,10 +222,9 @@ colSums(is.na(df_sites))
 ```
 
 ```{r}
-table(df_sites$high_risk)
+table(df_sites$substandard)
 ```
 
 ```{r}
 round(prop.table(table(df_sites$high_risk)),3)
 ```
->>>>>>> 71014b3 (Update data selection and preprocessing)
