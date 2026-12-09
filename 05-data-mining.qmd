@@ -3,12 +3,15 @@ bibliography: references/refs-mining.bib
 ---
 
 # Data mining
+
 # Predicting concrete strength (UCI)
+
 ## Introduction
 
 This chapter predicts concrete compressive strength(MPa) from the laboratory mix and curing age.We are to fit three algorithms to increase the flexibility which are;Multiple linear regression,random forest and decision tree.Each of the algorithm is fitted on two predictor sets(8 original variables and 6 engineered variables) and compared on one common test set.
 
 ### Loading Libraries
+
 ```{r}
 library(dplyr)
 library(tidyr)
@@ -17,7 +20,9 @@ library(rpart)
 library(rpart.plot)
 library(randomForest)
 ```
-### Loading Data 
+
+### Loading Data
+
 ```{r}
 ct <-readRDS("data/concrete_transformed.rds")
 target <- ct$target
@@ -30,12 +35,11 @@ f <- function(vars) reformulate(vars,response = target)
 
 **Two rules that protect the evaluation**
 
-1. **Predictors are always named explicity**('raw_vars' or 'eng_vars')
-The saved tables also contain 'age_group','wcr_band' and 'meet_c25'.The last one is derived from the target so a formula such as 'strength~.' would leak the answer into the model.
-2. **One common test set**
-The original-data models are trained on all observations but scored on 'test_eval',so the two training versions are directly compared
+1.  **Predictors are always named explicity**('raw_vars' or 'eng_vars') The saved tables also contain 'age_group','wcr_band' and 'meet_c25'.The last one is derived from the target so a formula such as 'strength\~.' would leak the answer into the model.
+2.  **One common test set** The original-data models are trained on all observations but scored on 'test_eval',so the two training versions are directly compared
 
 To check no test specimen appears in either training set:
+
 ```{r}
 #leakage-check
 c(
@@ -43,10 +47,11 @@ c(
   overlap_with_all_train    = nrow(semi_join(test_eval, ct$all$train,    by = raw_vars))
 )
 ```
-**Interpretation:** 
-Both counts are zero
+
+**Interpretation:** Both counts are zero
 
 ## Evaluation Metrics
+
 ```{r}
 # Metric-fn
 metrics <- function(actual, pred) {
@@ -56,14 +61,11 @@ metrics <- function(actual, pred) {
 }
 ```
 
-RMSE and MAE are in MPa, so they can e read as typical prediction errors in the units an engineer uses.R^2 is the share of strength variation explained.
+RMSE and MAE are in MPa, so they can e read as typical prediction errors in the units an engineer uses.R\^2 is the share of strength variation explained.
 
-## Modelling 
+## Modelling
 
-For one training version, the function below fits six models: three algorithms y two predictor sets 
-**Multiple Linear Regression (MLR):** the baseline.The engineered set uses the standardized data, so its coefficients are comparable in size
-**Decision tree:** grown deep, then pruned at the complexity parameter('cp') with the lowest cross-validation error
-**Random forest** 500 trees, with 'mtry'(variables tried at each split) chosen by out-of-bag error
+For one training version, the function below fits six models: three algorithms y two predictor sets **Multiple Linear Regression (MLR):** the baseline.The engineered set uses the standardized data, so its coefficients are comparable in size **Decision tree:** grown deep, then pruned at the complexity parameter('cp') with the lowest cross-validation error **Random forest** 500 trees, with 'mtry'(variables tried at each split) chosen by out-of-bag error
 
 ```{r}
 #Fit function
@@ -121,7 +123,8 @@ res_all    <- fit_models(ct$all$train, ct$all$train_scaled,
                          test_eval, ct$all$test_scaled)
 ```
 
-## Compare Model Performance 
+## Compare Model Performance
+
 ```{r}
 #Tbl-Performance
 #| tbl-cap: "Test-set performance, trained on the duplicate-free data."
@@ -130,10 +133,10 @@ res_unique$table |>
   knitr::kable()
 ```
 
-**Interpretation:**
-The random forest trained on the original eight predictors performed best on the test set (MAE 3.59 MPa, RMSE 4.95 MPa, R² = 0.911), followed by the decision tree (R² = 0.866) and multiple linear regression (R² = 0.604). The engineered predictors substantially improved the linear model (R² from 0.604 to 0.785), because the water-to-cement ratio and log age linearise relationships that a linear model otherwise cannot capture. They did not improve the decision tree or random forest, whose performance fell slightly, because the engineered set replaces separate ingredient amounts with aggregates and a tree can already represent non-linear effects by splitting. Overall, the results show that concrete strength depends on non-linear interactions among ingredients and age, which tree-based methods capture better than a linear model.
+**Interpretation:** The random forest trained on the original eight predictors performed best on the test set (MAE 3.59 MPa, RMSE 4.95 MPa, R² = 0.911), followed by the decision tree (R² = 0.866) and multiple linear regression (R² = 0.604). The engineered predictors substantially improved the linear model (R² from 0.604 to 0.785), because the water-to-cement ratio and log age linearise relationships that a linear model otherwise cannot capture. They did not improve the decision tree or random forest, whose performance fell slightly, because the engineered set replaces separate ingredient amounts with aggregates and a tree can already represent non-linear effects by splitting. Overall, the results show that concrete strength depends on non-linear interactions among ingredients and age, which tree-based methods capture better than a linear model.
 
 ### Do duplicates change the conclusion?
+
 ```{r}
 #Tbl-duplicates
 #| tbl-cap: "Effect of keeping exact duplicates in the training data."
@@ -146,11 +149,10 @@ bind_rows(
   knitr::kable()
 ```
 
-**Interpretation:**
-Retaining the 25 exact duplicate observations made little difference to model performance. Test RMSE changed by less than 0.06 MPa for linear regression and random forest, and the ranking of the models was identical in both versions. The decision tree on the original predictors was the most sensitive, with RMSE rising from 6.07 to 6.49 MPa, which is consistent with the instability of single trees and with duplicated rows influencing tree growth and pruning. Because duplicates add no independent information and can give some specimens extra weight, the duplicate-free dataset was used for the primary results, and the conclusions do not depend on this choice.
+**Interpretation:** Retaining the 25 exact duplicate observations made little difference to model performance. Test RMSE changed by less than 0.06 MPa for linear regression and random forest, and the ranking of the models was identical in both versions. The decision tree on the original predictors was the most sensitive, with RMSE rising from 6.07 to 6.49 MPa, which is consistent with the instability of single trees and with duplicated rows influencing tree growth and pruning. Because duplicates add no independent information and can give some specimens extra weight, the duplicate-free dataset was used for the primary results, and the conclusions do not depend on this choice.
 
-##Inspect the best models 
-### Predicted Vs Actual 
+##Inspect the best models \### Predicted Vs Actual
+
 ```{r}
 #fig-pred-actual
 best_name <- "rf_raw"
@@ -165,10 +167,11 @@ data.frame(actual = test_eval[[target]],
   theme_minimal()
 #It shows how each point is a test specimen
 ```
-**Interpretation**
-The random forest's predictions follow the line of perfect agreement closely across the test set, confirming the high R² of 0.911. Agreement is strongest for low- and medium-strength concrete (below about 50 MPa). For the strongest specimens (above about 55 MPa), predictions fall systematically below the actual values, so the model under-predicts high-strength concrete. This is a known limitation of tree-based models, which average the values of training observations and therefore cannot predict beyond the range they have seen, and very few specimens in the dataset exceed 60 MPa. A few mid-range specimens are also over-predicted by more than 10 MPa, indicating mixtures that the model finds harder to place.
 
-### Residuals 
+**Interpretation** The random forest's predictions follow the line of perfect agreement closely across the test set, confirming the high R² of 0.911. Agreement is strongest for low- and medium-strength concrete (below about 50 MPa). For the strongest specimens (above about 55 MPa), predictions fall systematically below the actual values, so the model under-predicts high-strength concrete. This is a known limitation of tree-based models, which average the values of training observations and therefore cannot predict beyond the range they have seen, and very few specimens in the dataset exceed 60 MPa. A few mid-range specimens are also over-predicted by more than 10 MPa, indicating mixtures that the model finds harder to place.
+
+### Residuals
+
 ```{r}
 #fig-residuals
 data.frame(predicted = res_unique$preds[[best_name]],
@@ -181,10 +184,11 @@ data.frame(predicted = res_unique$preds[[best_name]],
   theme_minimal()
 #The error aganist the prediction
 ```
-**Interpretation:**
-The residuals are centred on zero with no strong overall bias, and most prediction errors lie within ±10 MPa, which is consistent with the reported RMSE of 4.95 MPa. The spread of the residuals increases at higher predicted strengths, showing that the model is less precise for strong concrete. At high predicted values the residuals are mostly positive, meaning actual strength exceeds the prediction, and a small number of specimens have errors of 15 to 22 MPa. No curved pattern is visible, which suggests the random forest has captured the main non-linear relationships between the mix and strength. The pattern suggests that errors are larger where strengths are higher and observations are fewer.
+
+**Interpretation:** The residuals are centred on zero with no strong overall bias, and most prediction errors lie within ±10 MPa, which is consistent with the reported RMSE of 4.95 MPa. The spread of the residuals increases at higher predicted strengths, showing that the model is less precise for strong concrete. At high predicted values the residuals are mostly positive, meaning actual strength exceeds the prediction, and a small number of specimens have errors of 15 to 22 MPa. No curved pattern is visible, which suggests the random forest has captured the main non-linear relationships between the mix and strength. The pattern suggests that errors are larger where strengths are higher and observations are fewer.
 
 ### Where are the largest errors?
+
 ```{r}
 #tbl-error-by-age
 #| tbl-cap: "Test error by curing-age group."
@@ -196,14 +200,14 @@ test_eval |>
   knitr::kable()
 ```
 
-**Interpretation**
-Prediction error was similar across curing-age groups, with a mean absolute error of 3.55 MPa for early (n = 46), 3.74 MPa for standard (n = 104) and 3.33 MPa for long-term specimens (n = 52). The model therefore does not appear to favour one curing stage. The slightly higher error in the standard group may be because the 8 to 28 day range holds the largest number and widest variety of mixtures, including the 28-day tests used for design acceptance. Because early-age concrete has much lower strength, the same absolute error represents a larger relative error there. The long-term group is the smallest and its estimate is the least reliable, so differences of a few tenths of an MPa between groups should not be over-interpreted.
+**Interpretation** Prediction error was similar across curing-age groups, with a mean absolute error of 3.55 MPa for early (n = 46), 3.74 MPa for standard (n = 104) and 3.33 MPa for long-term specimens (n = 52). The model therefore does not appear to favour one curing stage. The slightly higher error in the standard group may be because the 8 to 28 day range holds the largest number and widest variety of mixtures, including the 28-day tests used for design acceptance. Because early-age concrete has much lower strength, the same absolute error represents a larger relative error there. The long-term group is the smallest and its estimate is the least reliable, so differences of a few tenths of an MPa between groups should not be over-interpreted.
 
-###Conclusion
-Taken together, the three diagnostics show a model that is accurate and unbiased for most concrete, with a typical error of about 3.6 MPa (MAE) and a tendency to under-predict very strong concrete. Errors are fairly uniform across curing ages. These results support using the model to screen concrete mixtures, while laboratory testing remains necessary for acceptance decisions.
+###Conclusion Taken together, the three diagnostics show a model that is accurate and unbiased for most concrete, with a typical error of about 3.6 MPa (MAE) and a tendency to under-predict very strong concrete. Errors are fairly uniform across curing ages. These results support using the model to screen concrete mixtures, while laboratory testing remains necessary for acceptance decisions.
 
 ## Interpret what drives strength
+
 ###Linear regression coefficients (kept as it)
+
 ```{r}
 #tbl-mlr
 #| tbl-cap: "Linear regression on the standardised engineered predictors."
@@ -212,9 +216,9 @@ cbind(round(coef(summary(m))[, c("Estimate", "Pr(>|t|)")], 4),
       round(confint(m), 3)) |>
   knitr::kable()
 ```
-**Interpretation:**
-In the linear model fitted to the standardised engineered predictors, total binder content and log curing age had the largest effects on strength. A one standard deviation increase in total binder raised predicted strength by 12.03 MPa (95% CI 11.02 to 13.04), and a one standard deviation increase in log age raised it by 10.35 MPa (95% CI 9.85 to 10.86), holding the other predictors constant. The water-to-cement ratio had a negative effect (-2.31 MPa, 95% CI -2.94 to -1.68), consistent with the established principle that extra water weakens concrete. Superplasticizer had a small positive effect (0.83 MPa, 95% CI 0.21 to 1.46, p = 0.009). All predictors were statistically significant. Fine and coarse aggregate also showed positive coefficients (4.88 and 3.60 MPa), but these should be interpreted with caution: aggregate amounts are linked to the other mix quantities, so their coefficients reflect the combined composition of the mix and not a direct strengthening effect.
-###Random forest importance (changed to rf_raw)
+
+**Interpretation:** In the linear model fitted to the standardised engineered predictors, total binder content and log curing age had the largest effects on strength. A one standard deviation increase in total binder raised predicted strength by 12.03 MPa (95% CI 11.02 to 13.04), and a one standard deviation increase in log age raised it by 10.35 MPa (95% CI 9.85 to 10.86), holding the other predictors constant. The water-to-cement ratio had a negative effect (-2.31 MPa, 95% CI -2.94 to -1.68), consistent with the established principle that extra water weakens concrete. Superplasticizer had a small positive effect (0.83 MPa, 95% CI 0.21 to 1.46, p = 0.009). All predictors were statistically significant. Fine and coarse aggregate also showed positive coefficients (4.88 and 3.60 MPa), but these should be interpreted with caution: aggregate amounts are linked to the other mix quantities, so their coefficients reflect the combined composition of the mix and not a direct strengthening effect. ###Random forest importance (changed to rf_raw)
+
 ```{r}
 #| label: fig-importance
 imp <- importance(res_unique$fits$rf_raw, type = 1)
@@ -225,9 +229,9 @@ data.frame(variable = rownames(imp), importance = imp[, 1]) |>
        title = "What drives concrete strength? (random forest, original predictors)") +
   theme_minimal()
 ```
-**Interpretation:**
-The random forest ranked curing age as the most influential predictor by a wide margin: shuffling age increased the prediction error by roughly 170 percent, about 1.7 times that of the next variable. Cement content ranked second (about 97 percent), followed by blast furnace slag (about 59 percent) and water (about 50 percent). Superplasticizer, fine aggregate and coarse aggregate had moderate influence, and fly ash was the least important (about 23 percent). The ranking indicates that strength is governed mainly by how long the concrete has cured and by the cementitious content of the mix, with water also contributing, while the aggregates and fly ash matter less. Because permutation importance has no sign, it shows which variables the model relies on but not whether they raise or lower strength.
-###Decision tree (changed to dt_raw)
+
+**Interpretation:** The random forest ranked curing age as the most influential predictor by a wide margin: shuffling age increased the prediction error by roughly 170 percent, about 1.7 times that of the next variable. Cement content ranked second (about 97 percent), followed by blast furnace slag (about 59 percent) and water (about 50 percent). Superplasticizer, fine aggregate and coarse aggregate had moderate influence, and fly ash was the least important (about 23 percent). The ranking indicates that strength is governed mainly by how long the concrete has cured and by the cementitious content of the mix, with water also contributing, while the aggregates and fly ash matter less. Because permutation importance has no sign, it shows which variables the model relies on but not whether they raise or lower strength. ###Decision tree (changed to dt_raw)
+
 ```{r}
 #fig-tree-simple
 dt_simple <- rpart(f(raw_vars), data = ct$unique$train, method = "anova",
@@ -237,13 +241,13 @@ rpart.plot(dt_simple, type = 4, extra = 101, roundint = FALSE, cex = 0.9)
 # How much accuracy does simplicity cost?
 round(metrics(test_eval[[target]], predict(dt_simple, test_eval)), 3)
 ```
-**Interpretation:**
-To make the tree readable, a simplified regression tree was fitted with a maximum depth of four, giving 11 terminal groups. The simplified tree is less accurate than the full tree (test RMSE = 9.81 MPa and R² = 0.649, compared with 6.07 MPa and 0.866 for the full tree), so it is used only to explain the main structure of the data and not for prediction. The first split was on curing age at 21 days, separating specimens averaging 23 MPa from those averaging 41 MPa, so age is the single most informative variable, in agreement with the random forest. Among young concrete, superplasticizer was the next split: mixes with 8.4 kg/m³ or more averaged 33 MPa against 18 MPa for those with less, and the weakest group was young, low-cement concrete tested before 11 days (mean 14 MPa, 16% of specimens). Among mature concrete, cement content was the next split: mixes with 353 kg/m³ or more averaged 55 MPa. Within that group, water below 183 kg/m³ gave the strongest concrete (mean 62 MPa), whereas water at 183 or above gave 47 MPa. A similar water effect appeared at lower cement contents, with a threshold of 176 kg/m³. Low-cement mature concrete was weak (15 MPa) unless it contained blast furnace slag of 116 kg/m³ or more (31 MPa). The tree used only age, cement, water, superplasticizer and slag. Fly ash and the two aggregates were never selected, which agrees with the low importance given to them by the random forest.Because the simplified tree explains about 65% of the variation in strength, its rules describe broad patterns, and the exact thresholds should not be treated as design limits.
 
-###Conclusion
-The three methods agree that curing age and cementitious content are the main drivers of compressive strength, and that water reduces it: age was the first split of the tree and the most important variable in the forest, and total binder and log age had the largest coefficients in the linear model. The forest and the tree also agree that fly ash and the aggregates have little predictive influence, while the linear model's positive aggregate coefficients should not be read causally because aggregate amounts are tied to the rest of the mix. The tree adds practical rules, showing that for mature concrete with high cement content, keeping water below about 183 kg/m³ raised mean strength from 47 to 62 MPa. These patterns describe associations in laboratory data and are not proof of cause. For Kenyan practice, they point to adequate curing, sufficient cement content and control of added water as the main quality-control levers, consistent with the supervision, curing and cement-source conditions modelled in the simulated site data.
+**Interpretation:** To make the tree readable, a simplified regression tree was fitted with a maximum depth of four, giving 11 terminal groups. The simplified tree is less accurate than the full tree (test RMSE = 9.81 MPa and R² = 0.649, compared with 6.07 MPa and 0.866 for the full tree), so it is used only to explain the main structure of the data and not for prediction. The first split was on curing age at 21 days, separating specimens averaging 23 MPa from those averaging 41 MPa, so age is the single most informative variable, in agreement with the random forest. Among young concrete, superplasticizer was the next split: mixes with 8.4 kg/m³ or more averaged 33 MPa against 18 MPa for those with less, and the weakest group was young, low-cement concrete tested before 11 days (mean 14 MPa, 16% of specimens). Among mature concrete, cement content was the next split: mixes with 353 kg/m³ or more averaged 55 MPa. Within that group, water below 183 kg/m³ gave the strongest concrete (mean 62 MPa), whereas water at 183 or above gave 47 MPa. A similar water effect appeared at lower cement contents, with a threshold of 176 kg/m³. Low-cement mature concrete was weak (15 MPa) unless it contained blast furnace slag of 116 kg/m³ or more (31 MPa). The tree used only age, cement, water, superplasticizer and slag. Fly ash and the two aggregates were never selected, which agrees with the low importance given to them by the random forest.Because the simplified tree explains about 65% of the variation in strength, its rules describe broad patterns, and the exact thresholds should not be treated as design limits.
 
-## Save the results 
+###Conclusion The three methods agree that curing age and cementitious content are the main drivers of compressive strength, and that water reduces it: age was the first split of the tree and the most important variable in the forest, and total binder and log age had the largest coefficients in the linear model. The forest and the tree also agree that fly ash and the aggregates have little predictive influence, while the linear model's positive aggregate coefficients should not be read causally because aggregate amounts are tied to the rest of the mix. The tree adds practical rules, showing that for mature concrete with high cement content, keeping water below about 183 kg/m³ raised mean strength from 47 to 62 MPa. These patterns describe associations in laboratory data and are not proof of cause. For Kenyan practice, they point to adequate curing, sufficient cement content and control of added water as the main quality-control levers, consistent with the supervision, curing and cement-source conditions modelled in the simulated site data.
+
+## Save the results
+
 ```{r}
 #| label: save-results
 dir.create("data", showWarnings = FALSE)
@@ -269,8 +273,7 @@ write.csv(res_unique$table, "results/regression_performance_unique.csv", row.nam
 write.csv(res_all$table,    "results/regression_performance_all.csv",    row.names = FALSE)
 ```
 
-##Summary of findings 
-Six models were fitted to predict concrete compressive strength and evaluated on a common duplicate-free test set. The random forest trained on the original eight predictors performed best (MAE = 3.59 MPa, RMSE = 4.95 MPa, R² = 0.911), followed by the pruned decision tree (R² = 0.866) and multiple linear regression (R² = 0.604 with the original predictors).
+##Summary of findings Six models were fitted to predict concrete compressive strength and evaluated on a common duplicate-free test set. The random forest trained on the original eight predictors performed best (MAE = 3.59 MPa, RMSE = 4.95 MPa, R² = 0.911), followed by the pruned decision tree (R² = 0.866) and multiple linear regression (R² = 0.604 with the original predictors).
 
 The engineered predictors improved the linear model markedly (R² from 0.604 to 0.785) but did not improve the tree-based models, which can represent non-linear effects by splitting, and which lose information when ingredient amounts are replaced by aggregate features. Retaining the 25 duplicate observations changed test RMSE by less than 0.06 MPa for the linear model and the random forest, and did not change the ranking of the models, so the duplicate-free results were used as the primary analysis.
 
