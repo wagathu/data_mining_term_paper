@@ -4,6 +4,8 @@ bibliography: references/refs-mining.bib
 
 # Data mining
 
+This chapter applies data mining to the two datasets prepared in the previous chapters. The first part is predictive. We use the laboratory data to model concrete compressive strength from the mix ingredients and curing age, and we compare multiple linear regression, a regression tree and a random forest on a common test set. The second part is descriptive. We apply association rule mining with the Apriori algorithm to the simulated construction sites to find the combinations of observable site conditions that occur together with substandard concrete. The first part therefore explains what makes concrete strong, while the second shows how an inspector could recognise weak concrete on site before any laboratory test is done.
+
 ## Predicting concrete strength (UCI)
 
 ### Introduction
@@ -290,3 +292,27 @@ Diagnostics showed that the random forest is unbiased for most concrete, with er
 Three methods identified the drivers of strength. Curing age and cementitious content were the dominant factors in the linear model, the forest and the tree, and water reduced strength. In the simplified tree, mature concrete with at least 353 kg/m³ of cement averaged 62 MPa when water was below 183 kg/m³ and 47 MPa when it was above. Fly ash and the aggregates had little predictive influence in the forest and tree.
 
 These findings come from laboratory mixes, so they describe associations and need calibration with Kenyan site data before operational use. A model of concrete strength is also not a model of building collapse, since design, loads, soil and workmanship also determine structural safety.
+
+## Detecting substandard concrete at construction sites
+
+The laboratory model relies on measured mix quantities, which inspectors rarely have available on site. They can, however, observe whether the cement is certified, whether a qualified supervisor is present, whether the sand has been washed, and how long the concrete has been cured. In this section, we explore which of these conditions, individually or in combination, are associated with concrete that falls below the C25 strength threshold of 25 MPa. Since our focus is on association rather than prediction, we use association rule mining. We treat each site as a transaction, with its observed conditions and strength class as items, and use the Apriori algorithm to identify rules associated with substandard concrete.
+
+### Association rule mining
+
+Association rule mining was developed for market basket analysis, in which retailers examine numerous customer receipts to identify products that are frequently purchased together. Each receipt represents a transaction, and the products listed on it are its items. A rule such as {bread, butter} $\Rightarrow$ {milk} indicates that customers who purchase bread and butter also tend to purchase milk. The set on the left side of the arrow is called the antecedent, while the set on the right side is called the consequent.
+
+We apply the same approach to construction sites. Each site is treated as a transaction, and its items represent conditions observable by an inspector, such as unverified cement, the absence of a qualified supervisor, or unwashed sand. We also include the concrete’s strength class as an additional item, classifying it as substandard when its strength is below 25 MPa and as adequate otherwise. By incorporating the outcome into the transaction, an unsupervised method can associate site conditions with weak concrete without requiring a separate response variable. In general, either side of a rule may comprise any set of items; however, our focus is on identifying factors associated with weak concrete. Accordingly, we fix the consequent $B$ as substandard concrete and search for the antecedents $A$, which are combinations of site conditions that occur alongside it. The strength of a rule $A \Rightarrow B$ is judged by three measures. Let $N$ be the number of sites.
+
+$$\text{support}(A \Rightarrow B) = P(A \cap B) = \frac{\text{number of sites with both } A \text{ and } B}{N}$$ $$\text{confidence}(A \Rightarrow B) = P(B \mid A) = \frac{P(A \cap B)}{P(A)}$$ $$\text{lift}(A \Rightarrow B) = \frac{P(B \mid A)}{P(B)} = \frac{P(A \cap B)}{P(A)\,P(B)}$$
+
+The number of possible antecedents increases rapidly as the number of conditions grows; therefore, the rules are identified using the Apriori algorithm [@agrawal1994fast]. Apriori proceeds as follows.
+
+1.  First, count the sites containing each individual item and retain those whose support meets the specified minimum.
+
+2.  Next, combine the retained items into pairs and retain the pairs that meet the minimum support.
+
+3.  Let $k$ denote the size of the itemsets retained at the current level. Two retained itemsets of size $k$ are joined when they share $k - 1$ items, producing a union containing $k + 1$ items. For example, when $k = 2$, the pairs {A, B} and {A, C} share one item and are joined to form the triple {A, B, C}. A new itemset is discarded if any of its subsets of size $k$ was not retained. The remaining itemsets are retained if they meet the minimum support. This step is repeated with $k$ increased by one until no new itemset meets the minimum.
+
+4.  Generate rules from the frequent itemsets containing substandard concrete, and retain those whose confidence meets the specified minimum.
+
+Thus, each level of the search follows the same cycle: itemsets are joined to form larger candidates, candidates containing an infrequent subset are pruned, the support of the remaining candidates is counted, and those below the minimum threshold are filtered out. The search remains manageable because every subset of a frequent itemset must also be frequent. An itemset that falls below the minimum support cannot become frequent by adding more items; consequently, its larger combinations are not examined. The retained rules are then ranked by lift.
