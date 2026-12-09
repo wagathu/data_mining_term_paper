@@ -2,7 +2,7 @@
 bibliography: references/refs-selection.bib
 ---
 
-# Data selection: Susanleah
+# Data selection
 
 ```{r}
 #| label: setup-selection
@@ -15,11 +15,11 @@ df_sites <- fread("data/simulated_sites.csv")
 
 It is the first stage of the Knowledge Discovery in Databases (KDD) This is where the data relevant to the problem is identified before cleaning or modelling begins(Fayyad et al.,1996).The project wants to find out whether quality, process and approval factors can identify buildings at high risk of structural failure before they collapse in Kenya.
 
-The problem has become so frequent and real.A report counts 100 buildings have collapsed in Kenya since 1996,with 2026 the worst year yet.[@NationAfrica2026].An audit by the National Construction Authority (NCA) on 14925 buildings showed 10791 of them were unsafe while 723 were very dangerous.Only 2194 buildings were considered safe,[@standard2026] which shows how much structural risk already exist in the building stock.
+The problem has become so frequent and real.A report counts 100 buildings have collapsed in Kenya since 1996,with 2026 the worst year yet.[@dailynation2026].An audit by the National Construction Authority (NCA) on 14925 buildings showed 10791 of them were unsafe while 723 were very dangerous.Only 2194 buildings were considered safe,[@standard2026deathtraps] which shows how much structural risk already exist in the building stock.
 
 ## Why two data sources were used
 
-Collapse risk depends on two kind of evidence which include: Material evidence that is how strong the concrete is and Process evidence which explains whether the building was supervised,inspected,approved and built by a competent contrator. No single open dataset covers both kinds of evidence for Kenya.Records are held by separate agencies and coverage reports describe approval process among key agencies(@nationAfrica2026).Since there are no openly available Kenyan datasetn collapse risk,we decided to combine a real dataset for material evidence with a simulated dataset for process evidence then link them.
+Collapse risk depends on two kind of evidence which include: Material evidence that is how strong the concrete is and Process evidence which explains whether the building was supervised,inspected,approved and built by a competent contrator. No single open dataset covers both kinds of evidence for Kenya.Records are held by separate agencies and coverage reports describe approval process among key agencies[@nation2026failing].Since there are no openly available Kenyan datasetn collapse risk,we decided to combine a real dataset for material evidence with a simulated dataset for process evidence then link them.
 
 ## UCI Concrete Compressive Strength dataset(real data)
 
@@ -146,7 +146,7 @@ where $\pi_{j,1}$ and $\pi_{j,0}$ are the probabilities of good practice among c
 | NCA board | NCA project board displayed | 0.90 | 0.40 | Distractor |
 | Site hoarding | Site hoarding in place | 0.85 | 0.50 | Distractor |
 
-: Probabilities of good practice for each observable condition among compliant ($\pi_{j,1}$) and non compliant ($\pi_{j,0}$) sites.
+:Probabilities of good practice for each observable condition among compliant ($\pi_{j,1}$) and non compliant ($\pi_{j,0}$) sites. {#tbl-conditions}
 
 No published data report how often each practice occurs at compliant and non-compliant sites, so the group members set these probabilities; these are our assumptions. Their direction follows the causes of collapse reported by NCA and KIPPRA, which point to inadequate supervision, substandard materials, and poor curing. The probabilities for sand were calibrated so that about 84 percent of sites use unwashed sand, close to the 86.2 percent of Nairobi sand samples found to exceed the allowable silt and clay limit [@ngugi2014].
 
@@ -197,7 +197,7 @@ df_sites[1:6, .(
 | `substandard` | Strength below 25 MPa | Label |
 | `compliant`, `strength` | Inspection outcome and concrete strength | Hidden, used only to check results |
 
-: Variables in the simulated site data set.
+:Variables in the simulated site data set. {#tbl-columns}
 
 The mining in later chapters uses only the region, the observable conditions, and the substandard label. The compliance status and strength are left out because they aren’t visible to an inspector on site, and strength directly determines the label.
 

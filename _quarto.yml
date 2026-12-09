@@ -25,11 +25,11 @@ book:
 bibliography:
   - references/refs-introduction.bib
   - references/refs-selection.bib
-  #- references/refs-preprocessing.bib
-  #- references/refs-transformation.bib
-  #- references/refs-mining.bib
-  #- references/refs-evaluation.bib
-  #- references/refs-knowledge.bib
+  - references/refs-preprocessing.bib
+  - references/refs-transformation.bib
+  - references/refs-mining.bib
+  - references/refs-evaluation.bib
+  - references/refs-knowledge.bib
 link-citations: true
 csl: apa.csl
 
@@ -41,7 +41,7 @@ editor: visual
 
 execute:
   freeze: auto
-  echo: false
+  echo: true
   warning: false
   message: false
   cache: false
@@ -73,6 +73,8 @@ format:
         \setkomafont{chapter}{\Large\bfseries}
         \setkomafont{section}{\large\bfseries}
         \setkomafont{subsection}{\normalsize\bfseries}
+        \usepackage{fvextra}
+        \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}
         \renewcommand{\maketitle}{%
           \begin{titlepage}
           \centering
