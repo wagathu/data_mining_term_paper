@@ -17,16 +17,64 @@ It is the first stage of the Knowledge Discovery in Databases (KDD) This is wher
 
 The problem has become so frequent and real.A report counts 100 buildings have collapsed in Kenya since 1996,with 2026 the worst year yet.[@NationAfrica2026].An audit by the National Construction Authority (NCA) on 14925 buildings showed 10791 of them were unsafe while 723 were very dangerous.Only 2194 buildings were considered safe,[@standard2026] which shows how much structural risk already exist in the building stock.
 
+<<<<<<< HEAD
 ## Why two data sources were used 
 Collapse risk depends on two kind of evidence which include: Material evidence that is how strong the concrete is and Process evidence which explains whether the building was supervised,inspected,approved and built by a competent contrator.
 No single open dataset covers both kinds of evidence for Kenya.Records are held by separate agencies and coverage reports describe approval process among key agencies[@nationAfrica2026].Since there are no openly available Kenyan datasetn collapse risk,we decided to combine a real dataset for material evidence with a simulated dataset for process evidence then link them.
+=======
+## Why two data sources were used
+
+Collapse risk depends on two kind of evidence which include: Material evidence that is how strong the concrete is and Process evidence which explains whether the building was supervised,inspected,approved and built by a competent contrator. No single open dataset covers both kinds of evidence for Kenya.Records are held by separate agencies and coverage reports describe approval process among key agencies(@nationAfrica2026).Since there are no openly available Kenyan datasetn collapse risk,we decided to combine a real dataset for material evidence with a simulated dataset for process evidence then link them.
+>>>>>>> 71014b3 (Update data selection and preprocessing)
 
 ## UCI Concrete Compressive Strength dataset(real data)
-The dataset was created by Yeh(1998) and is held in the UCI Machine Learning Repository where it contains 1030 instances and 9 attributes.Each row is a laboratory concrete mix with its measured compressive strength.
-The 8 columns include:Cement,Blast furnace slang, fly ash,water,superplasticizer,coarse aggregate,fine aggregate (all in kg per cubic meter),age in days.The target variable is compressive strength in megapascals(MPa),the same quantity measured by concrete cube tests on construction sites.
+
+The dataset was created by Yeh(1998) and is held in the UCI Machine Learning Repository where it contains 1030 instances and 9 attributes.Each row is a laboratory concrete mix with its measured compressive strength. The 8 columns include:Cement,Blast furnace slang, fly ash,water,superplasticizer,coarse aggregate,fine aggregate (all in kg per cubic meter),age in days.The target variable is compressive strength in megapascals(MPa),the same quantity measured by concrete cube tests on construction sites.
 
 The dataset was selected because compressive strength is a direct indicator of structural quality,the data is open and documented.
 
+<<<<<<< HEAD
+=======
+## IDA for UCI Data
+
+```{r}
+#Loading data 
+library()
+df<-read_excel("concrete/Concrete_Data.xls")
+head(df)
+```
+
+```{r}
+#Rows and columns
+dim(df)
+```
+
+```{r}
+#Variable type 
+str(df)
+```
+
+```{r}
+#Descriptive statistics 
+summary(df)
+```
+
+```{r}
+#Missing Values 
+colSums(is.na(df))
+```
+
+```{r}
+#Duplicate rows
+sum(duplicated(df))
+```
+
+```{r}
+#Unique values
+sapply(df, function(x) length(unique(x)))
+```
+
+>>>>>>> 71014b3 (Update data selection and preprocessing)
 ## Simulated construction site data
 
 Records of individual construction site inspections in Kenya are not publicly available. Therefore, to support the second part of this study, a site-level data set was simulated and calibrated against published national inspection figures and reported evidence on construction materials and practices.
@@ -99,7 +147,7 @@ $$
 where $\pi_{j,1}$ and $\pi_{j,0}$ are the probabilities of good practice among compliant and non compliant sites respectively (@tbl-conditions). The conditions were drawn independently given compliance, so that non compliant sites tend to show several lapses together, as reported in investigations of building failures.
 
 | Condition | Good practice (coded 1) | $\pi_{j,1}$ | $\pi_{j,0}$ | Role |
-|:--------------|:--------------|--------------:|--------------:|:--------------|
+|:---|:---|---:|---:|:---|
 | Qualified supervisor | Qualified supervisor on site | 0.90 | 0.30 | Affects strength |
 | Cement source | Cement from a verified dealer | 0.85 | 0.35 | Affects strength |
 | Sand | Washed sand | 0.30 | 0.05 | Affects strength |
@@ -108,7 +156,7 @@ where $\pi_{j,1}$ and $\pi_{j,0}$ are the probabilities of good practice among c
 | NCA board | NCA project board displayed | 0.90 | 0.40 | Distractor |
 | Site hoarding | Site hoarding in place | 0.85 | 0.50 | Distractor |
 
-: Probabilities of good practice for each observable condition among compliant ($\pi_{j,1}$) and non compliant ($\pi_{j,0}$) sites. {#tbl-conditions}
+: Probabilities of good practice for each observable condition among compliant ($\pi_{j,1}$) and non compliant ($\pi_{j,0}$) sites.
 
 No published data report how often each practice occurs at compliant and non-compliant sites, so the group members set these probabilities; these are our assumptions. Their direction follows the causes of collapse reported by NCA and KIPPRA, which point to inadequate supervision, substandard materials, and poor curing. The probabilities for sand were calibrated so that about 84 percent of sites use unwashed sand, close to the 86.2 percent of Nairobi sand samples found to exceed the allowable silt and clay limit [@ngugi2014].
 
@@ -120,14 +168,11 @@ Every site starts with the strength of a correctly made C25 mix. Eurocode 2 plac
 
 $$ S_i = 33 \times 0.85^{\,1 - X_{i1}} \times 0.85^{\,1 - X_{i2}} \times 0.90^{\,1 - X_{i3}} \times 0.80^{\,1 - X_{i4}} + \varepsilon_i, \qquad \varepsilon_i \sim \mathcal{N}\left(0, 3^2\right),$$
 
-where $X_{i1}$ to $X_{i4}$ represent a qualified supervisor, a verified cement source, washed sand, and full curing. Each factor equals one when good practice is followed and applies its reduction only when practice is poor. A lack of qualified supervision, which can lead to water being added on site, and open-market cement, which may involve underweight bags or adulteration, each reduce strength by 15 percent [@peopledaily2025cement; @kenyatimes2024kebs]. Short curing reduces strength by 20 percent, while unwashed sand reduces it by 10 percent. The authors assume these reduction sizes.
-A site is considered substandard when its strength falls below the C25 requirement of 25 MPa:
-$$ Y_i = \begin{cases} 1 & \text{if } S_i < 25, \\ 0 & \text{otherwise}. \end{cases} $$
-A single poor practice rarely causes failure on its own, but combinations of poor practices can. For example, using open-market cement without a qualified supervisor can reduce a 33 MPa mix to about 24 MPa.
+where $X_{i1}$ to $X_{i4}$ represent a qualified supervisor, a verified cement source, washed sand, and full curing. Each factor equals one when good practice is followed and applies its reduction only when practice is poor. A lack of qualified supervision, which can lead to water being added on site, and open-market cement, which may involve underweight bags or adulteration, each reduce strength by 15 percent [@peopledaily2025cement; @kenyatimes2024kebs]. Short curing reduces strength by 20 percent, while unwashed sand reduces it by 10 percent. The authors assume these reduction sizes. A site is considered substandard when its strength falls below the C25 requirement of 25 MPa: $$ Y_i = \begin{cases} 1 & \text{if } S_i < 25, \\ 0 & \text{otherwise}. \end{cases} $$ A single poor practice rarely causes failure on its own, but combinations of poor practices can. For example, using open-market cement without a qualified supervisor can reduce a 33 MPa mix to about 24 MPa.
 
 ### The resulting data set
 
-The simulated data set contains 21,282 sites, of which 12,319 (57.9 percent) have substandard concrete. Substandard concrete is far more common at non compliant sites (85.3 percent) than at compliant sites (22.7 percent), showing that compliance reduces the risk of weak concrete without eliminating it. 
+The simulated data set contains 21,282 sites, of which 12,319 (57.9 percent) have substandard concrete. Substandard concrete is far more common at non compliant sites (85.3 percent) than at compliant sites (22.7 percent), showing that compliance reduces the risk of weak concrete without eliminating it.
 
 ```{r}
 #| label: tbl-preview
@@ -151,11 +196,10 @@ df_sites[1:6, .(
 	kableExtra::kable_styling(latex_options = c("hold_position", "scale_down"))
 ```
 
-
 @tbl-columns describes the variables and their role in the analysis.
 
 | Variable | Description | Role in the analysis |
-|:-----------------------|:-----------------------|:-----------------------|
+|:---|:---|:---|
 | `site_id` | Site identifier | Identifier |
 | `region` | NCA region | Feature |
 | `qualified_supervisor`, `cement_verified`, `sand_washed`, `curing_days` | Conditions that affect strength | Features |
@@ -163,7 +207,37 @@ df_sites[1:6, .(
 | `substandard` | Strength below 25 MPa | Label |
 | `compliant`, `strength` | Inspection outcome and concrete strength | Hidden, used only to check results |
 
-: Variables in the simulated site data set. {#tbl-columns}
+: Variables in the simulated site data set.
 
 The mining in later chapters uses only the region, the observable conditions, and the substandard label. The compliance status and strength are left out because they aren’t visible to an inspector on site, and strength directly determines the label.
 
+<<<<<<< HEAD
+=======
+##IDA for simulated data
+
+```{r}
+#Rows and column
+dim(df_sites)
+```
+
+```{r}
+#Variables types
+str(df_sites)
+```
+
+```{r}
+summary(df_sites)
+```
+
+```{r}
+colSums(is.na(df_sites))
+```
+
+```{r}
+table(df_sites$high_risk)
+```
+
+```{r}
+round(prop.table(table(df_sites$high_risk)),3)
+```
+>>>>>>> 71014b3 (Update data selection and preprocessing)
