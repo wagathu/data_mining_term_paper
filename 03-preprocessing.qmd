@@ -4,7 +4,7 @@ bibliography: references/refs-preprocessing.bib
 
 # Data cleaning and pre-processing
 
-Following the data selection stage, we examined the selected concrete dataset to identify data quality issues and determine the appropriate cleaning procedures before further analysis and modelling. This involved checking the dataset structure, missing values, duplicate records, variable types, unusual values and potential outliers.
+Following the data selection stage, we examined the selected concrete dataset to identify data quality issues and determine the appropriate cleaning procedures before further analysis and modelling. Data cleaning is an essential preprocessing activity because incomplete, inconsistent or erroneous observations can affect the reliability of statistical analysis and machine learning outcomes [@sharifnia2026]
 
 ## 1. Data Inspection
 
@@ -119,7 +119,7 @@ data_ranges <- data.frame(
 print(data_ranges)
 ```
 
--   No negative observations were identified. We therefore found no reason to make corrections at this stage.
+- No negative observations were identified. We therefore found no reason to make corrections at this stage.
 
 ### 5. Outlier detection using the IQR method
 
@@ -228,6 +228,6 @@ ggplot(concrete_long, aes(x = "", y = Value)) +
 
 The boxplots provided a visual assessment of the distributions and highlighted observations that differed considerably from the central values. These observations were retained because they were not confirmed to be data-entry errors.
 
-## Simulated site data
+## 8. Simulated site data
 
 The simulated site data were generated without missing values, duplicates or entry errors, so no cleaning was required. Each site was checked to have one value for every condition and for the strength class.
