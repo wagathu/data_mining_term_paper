@@ -249,7 +249,7 @@ dim(concrete_scaled)
 
 We also explored standardisation of the eight predictor variables to understand the differences in their measurement scales. The standardised variables had means approximately equal to zero and standard deviations equal to one, while compressive strength was retained in its original MPa measurements.
 
-However, since our selected algorithms are Multiple Linear Regression, Decision Tree Regression and Random Forest Regression, standardisation is not required for the final modelling. We therefore retained the original unscaled dataset as our primary modelling dataset.
+Standardisation is not needed for the decision tree or the random forest, so we retained the original unscaled dataset as our primary modelling dataset. For the linear regression on the engineered predictors, standardisation is carried out in the transformation chapter using the training data only.
 
 ### Final Dataset Preparation
 
@@ -275,3 +275,7 @@ cat("Duplicate observations:",
     nrow(concrete_model_all) -
     nrow(concrete_model_unique), "\n")
 ```
+
+## Simulated site data
+
+The simulated site data were generated without missing values, duplicates or entry errors, so no cleaning was required. Each site was checked to have one value for every condition and for the strength class.

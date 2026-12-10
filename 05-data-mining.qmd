@@ -10,7 +10,7 @@ This chapter applies data mining to the two datasets prepared in the previous ch
 
 ### Introduction
 
-This chapter predicts concrete compressive strength(MPa) from the laboratory mix and curing age.We are to fit three algorithms to increase the flexibility which are;Multiple linear regression,random forest and decision tree.Each of the algorithm is fitted on two predictor sets(8 original variables and 6 engineered variables) and compared on one common test set.
+This section predicts concrete compressive strength (MPa) from the laboratory mix and curing age. We fit three algorithms of increasing flexibility, namely multiple linear regression, a decision tree and a random forest. Each algorithm is fitted on two predictor sets, the 8 original variables and the 6 engineered variables, and all models are compared on one common test set.
 
 ### Loading Libraries
 
@@ -21,6 +21,10 @@ library(ggplot2)
 library(rpart)
 library(rpart.plot)
 library(randomForest)
+library(data.table)
+library(arules)
+
+dir.create("plots", showWarnings = FALSE)
 ```
 
 ### Loading Data
@@ -37,7 +41,7 @@ f <- function(vars) reformulate(vars,response = target)
 
 **Two rules that protect the evaluation**
 
-1.  **Predictors are always named explicity**('raw_vars' or 'eng_vars') The saved tables also contain 'age_group','wcr_band' and 'meet_c25'.The last one is derived from the target so a formula such as 'strength\~.' would leak the answer into the model.
+1.  **Predictors are always named explicitly** ('raw_vars' or 'eng_vars'). The saved tables also contain 'age_group', 'wcr_band' and 'meet_c25'. The last one is derived from the target, so a formula such as 'strength\~.' would leak the answer into the model.
 2.  **One common test set** The original-data models are trained on all observations but scored on 'test_eval',so the two training versions are directly compared
 
 To check no test specimen appears in either training set:
@@ -63,11 +67,11 @@ metrics <- function(actual, pred) {
 }
 ```
 
-RMSE and MAE are in MPa, so they can e read as typical prediction errors in the units an engineer uses.R\^2 is the share of strength variation explained.
+RMSE and MAE are in MPa, so they can be read as typical prediction errors in the units an engineer uses. R² is the share of strength variation explained.
 
 ### Modelling
 
-For one training version, the function below fits six models: three algorithms y two predictor sets **Multiple Linear Regression (MLR):** the baseline.The engineered set uses the standardized data, so its coefficients are comparable in size **Decision tree:** grown deep, then pruned at the complexity parameter('cp') with the lowest cross-validation error **Random forest** 500 trees, with 'mtry'(variables tried at each split) chosen by out-of-bag error
+For one training version, the function below fits six models: three algorithms by two predictor sets. **Multiple Linear Regression (MLR):** the baseline. The engineered set uses the standardized data, so its coefficients are comparable in size. **Decision tree:** grown deep, then pruned at the complexity parameter ('cp') with the lowest cross-validation error. **Random forest:** 500 trees, with 'mtry'(variables tried at each split) chosen by out-of-bag error
 
 ```{r}
 #Fit function
@@ -128,7 +132,7 @@ res_all    <- fit_models(ct$all$train, ct$all$train_scaled,
 ### Compare Model Performance
 
 ```{r}
-#Tbl-Performance
+#| label: tbl-performance
 #| tbl-cap: "Test-set performance, trained on the duplicate-free data."
 res_unique$table |>
   mutate(across(c(MAE, RMSE, R2), ~ round(.x, 3))) |>
@@ -140,7 +144,7 @@ res_unique$table |>
 ### Do duplicates change the conclusion?
 
 ```{r}
-#Tbl-duplicates
+#| label: tbl-duplicates
 #| tbl-cap: "Effect of keeping exact duplicates in the training data."
 bind_rows(
   mutate(res_unique$table, Training = "Duplicate-free (1,005)"),
@@ -170,6 +174,16 @@ data.frame(actual = test_eval[[target]],
        title = "Random forest (original predictors): predicted vs actual") +
   theme_minimal()
 #It shows how each point is a test specimen
+
+ggsave(
+  plot = last_plot() + labs(title = NULL),
+  filename = "plots/rf_predicted_vs_actual.png",
+  dpi = 5e2,
+  width = 1 * 5,
+  height = 1 * 5,
+  units = "in",
+  bg = NULL
+)
 ```
 
 **Interpretation** The random forest's predictions follow the line of perfect agreement closely across the test set, confirming the high R² of 0.911. Agreement is strongest for low- and medium-strength concrete (below about 50 MPa). For the strongest specimens (above about 55 MPa), predictions fall systematically below the actual values, so the model under-predicts high-strength concrete. This is a known limitation of tree-based models, which average the values of training observations and therefore cannot predict beyond the range they have seen, and very few specimens in the dataset exceed 60 MPa. A few mid-range specimens are also over-predicted by more than 10 MPa, indicating mixtures that the model finds harder to place.
@@ -194,7 +208,7 @@ data.frame(predicted = res_unique$preds[[best_name]],
 #### Where are the largest errors?
 
 ```{r}
-#tbl-error-by-age
+#| label: tbl-error-by-age
 #| tbl-cap: "Test error by curing-age group."
 test_eval |>
   mutate(pred = res_unique$preds[[best_name]],
@@ -215,7 +229,7 @@ Taken together, the three diagnostics show a model that is accurate and unbiased
 #### Linear regression coefficients
 
 ```{r}
-#tbl-mlr
+#| label: tbl-mlr
 #| tbl-cap: "Linear regression on the standardised engineered predictors."
 m <- res_unique$fits$mlr_eng
 cbind(round(coef(summary(m))[, c("Estimate", "Pr(>|t|)")], 4),
@@ -234,6 +248,16 @@ data.frame(variable = rownames(imp), importance = imp[, 1]) |>
   labs(x = NULL, y = "Increase in MSE when permuted (%)",
        title = "What drives concrete strength? (random forest, original predictors)") +
   theme_minimal()
+
+ggsave(
+  plot = last_plot() + labs(title = NULL),
+  filename = "plots/rf_importance.png",
+  dpi = 5e2,
+  width = 1 * 6,
+  height = 1 * 4.5,
+  units = "in",
+  bg = NULL
+)
 ```
 
 **Interpretation:** The random forest ranked curing age as the most influential predictor by a wide margin: shuffling age increased the prediction error by roughly 170 percent, about 1.7 times that of the next variable. Cement content ranked second (about 97 percent), followed by blast furnace slag (about 59 percent) and water (about 50 percent). Superplasticizer, fine aggregate and coarse aggregate had moderate influence, and fly ash was the least important (about 23 percent). The ranking indicates that strength is governed mainly by how long the concrete has cured and by the cementitious content of the mix, with water also contributing, while the aggregates and fly ash matter less. Because permutation importance has no sign, it shows which variables the model relies on but not whether they raise or lower strength. ###Decision tree (changed to dt_raw)
@@ -243,6 +267,10 @@ data.frame(variable = rownames(imp), importance = imp[, 1]) |>
 dt_simple <- rpart(f(raw_vars), data = ct$unique$train, method = "anova",
                    control = rpart.control(cp = 0.01, maxdepth = 4, minsplit = 20))
 rpart.plot(dt_simple, type = 4, extra = 101, roundint = FALSE, cex = 0.9)
+
+png("plots/simple_tree.png", width = 10, height = 6, units = "in", res = 5e2)
+rpart.plot(dt_simple, type = 4, extra = 101, roundint = FALSE, cex = 0.9)
+invisible(dev.off())
 
 # How much accuracy does simplicity cost?
 round(metrics(test_eval[[target]], predict(dt_simple, test_eval)), 3)
@@ -303,7 +331,13 @@ Association rule mining was developed for market basket analysis, in which retai
 
 We apply the same approach to construction sites. Each site is treated as a transaction, and its items represent conditions observable by an inspector, such as unverified cement, the absence of a qualified supervisor, or unwashed sand. We also include the concrete’s strength class as an additional item, classifying it as substandard when its strength is below 25 MPa and as adequate otherwise. By incorporating the outcome into the transaction, an unsupervised method can associate site conditions with weak concrete without requiring a separate response variable. In general, either side of a rule may comprise any set of items; however, our focus is on identifying factors associated with weak concrete. Accordingly, we fix the consequent $B$ as substandard concrete and search for the antecedents $A$, which are combinations of site conditions that occur alongside it. The strength of a rule $A \Rightarrow B$ is judged by three measures. Let $N$ be the number of sites.
 
-$$\text{support}(A \Rightarrow B) = P(A \cap B) = \frac{\text{number of sites with both } A \text{ and } B}{N}$$ $$\text{confidence}(A \Rightarrow B) = P(B \mid A) = \frac{P(A \cap B)}{P(A)}$$ $$\text{lift}(A \Rightarrow B) = \frac{P(B \mid A)}{P(B)} = \frac{P(A \cap B)}{P(A)\,P(B)}$$
+$$\text{support}(A \Rightarrow B) = P(A \cap B) = \frac{\text{number of sites with both } A \text{ and } B}{N}$$
+
+$$\text{confidence}(A \Rightarrow B) = P(B \mid A) = \frac{P(A \cap B)}{P(A)}$$
+
+$$\text{lift}(A \Rightarrow B) = \frac{P(B \mid A)}{P(B)} = \frac{P(A \cap B)}{P(A)\,P(B)}$$
+
+Support is the joint probability of the conditions and the outcome, and shows how common the rule is among all sites. Confidence is the conditional probability of substandard concrete given the conditions in $A$. Lift compares this conditional probability with the overall rate of substandard concrete. When $A$ and $B$ are independent, $P(A \cap B) = P(A)P(B)$ and the lift equals 1. A lift above 1 therefore means the conditions occur with substandard concrete more often than chance would predict, while a lift close to 1 means they add no information.
 
 The number of possible antecedents increases rapidly as the number of conditions grows; therefore, the rules are identified using the Apriori algorithm [@agrawal1994fast]. Apriori proceeds as follows.
 
@@ -315,4 +349,178 @@ The number of possible antecedents increases rapidly as the number of conditions
 
 4.  Generate rules from the frequent itemsets containing substandard concrete, and retain those whose confidence meets the specified minimum.
 
-Thus, each level of the search follows the same cycle: itemsets are joined to form larger candidates, candidates containing an infrequent subset are pruned, the support of the remaining candidates is counted, and those below the minimum threshold are filtered out. The search remains manageable because every subset of a frequent itemset must also be frequent. An itemset that falls below the minimum support cannot become frequent by adding more items; consequently, its larger combinations are not examined. The retained rules are then ranked by lift.
+Each level of the search therefore follows the same cycle. Itemsets are joined to form larger candidates, candidates containing an infrequent subset are pruned, the support of the remaining candidates is counted, and those below the minimum threshold are filtered out. The search remains manageable because every subset of a frequent itemset must also be frequent. An itemset that falls below the minimum support cannot become frequent by adding more items; consequently, its larger combinations are not examined. The retained rules are then ranked by lift.
+
+### Mining the rules
+
+We load the transactions prepared in @sec-site-transactions, in which each site is described by its seven observed conditions and its strength class.
+
+```{r}
+site_trans <- readRDS("data/site_transactions.rds")
+site_trans
+```
+
+The Apriori algorithm requires a minimum support and a minimum confidence. We set the minimum support to 0.01, so that a rule must hold in at least 213 of the 21,282 sites. A lower threshold would admit rules based on too few sites to be reliable, while a higher one would exclude combinations of three or four conditions, which typically occur at fewer than one site in ten. We set the minimum confidence to 0.7, well above the overall substandard rate of 57.9%, so that every retained rule identifies sites at clearly higher risk than average. We place no limit on the number of conditions in a rule, because in practice it is not known in advance which conditions matter, and conditions that add no information are removed in a later step. Finally, the consequent is fixed to substandard concrete, so the algorithm only searches for the combinations of conditions that lead to it.
+
+```{r}
+site_rules <- site_trans |>
+  apriori(
+    parameter = list(support = 0.01, confidence = 0.7),
+    appearance = list(rhs = "substandard=yes", default = "lhs"),
+    control = list(verbose = FALSE)
+  ) |>
+  sort(by = "lift")
+
+length(site_rules)
+```
+
+A summary of the 780 rules is given below.
+
+```{r}
+summary(site_rules)
+```
+
+
+We then count the number of conditions in each rule.
+
+```{r}
+#| label: fig-rule-size
+#| fig-cap: "Number of rules by the number of conditions in the antecedent."
+data.table(conditions = size(lhs(site_rules))) |>
+  _[, .N, by = conditions] |>
+  ggplot(aes(factor(conditions), N)) +
+  geom_col(fill = "#27AAE1") +
+  geom_text(aes(label = N), vjust = -0.4, size = 3.5, colour = "black") +
+  labs(x = "Number of conditions in the rule", y = "Number of rules") +
+  theme_minimal() +
+	theme(
+		axis.text = element_text(color = "black"),
+		axis.title = element_text(color = "black")
+	)
+
+ggsave(
+  plot = last_plot(),
+  filename = "plots/rule_size.png",
+  dpi = 5e2,
+  width = 1 * 6,
+  height = 1 * 4.5,
+  units = "in",
+  bg = NULL
+)
+```
+
+
+Apriori returned 780 rules leading to substandard concrete. @fig-rule-size shows that only six rules rest on a single condition, while most combine four or five conditions. Confidence ranges from 0.70 to 1.00 with a median of 0.91, and lift ranges from 1.21 to 1.728. The highest lift equals its ceiling of $1/0.579$, which any rule reaches once its confidence equals 1.
+
+The long rules arise because a condition added to a strong rule usually produces another rule that still passes the thresholds, even when the new condition adds nothing. Consider the rule that a person who is under water is wet. Its confidence is essentially one. Adding that the person wears a green shirt gives a longer rule with the same confidence, yet the shirt tells us nothing more about whether the person is wet. Long rules in our results behave in the same way. A distractor such as a missing NCA board, added to a rule that already identifies weak concrete, raises the confidence only from about 0.998 to 1.000.
+
+We therefore allow a rule to be longer than another rule only when the extra conditions raise its confidence by at least 0.01. This threshold was chosen as the smallest gain that would matter to an inspector. It is also close to the sampling error of confidence for a rule covering a few hundred sites, so smaller gains cannot be distinguished from chance.
+
+```{r}
+site_rules_kept <- site_rules |>
+  _[which(interestMeasure(site_rules, "improvement", transactions = site_trans) >= 0.01)]
+
+length(site_rules_kept)
+```
+
+After this filter, 37 of the 780 rules remain. More than 95 percent of the original rules therefore added conditions that did not change the risk of substandard concrete in any meaningful way. @tbl-site-rules shows the ten leading rules, ranked by lift and then by support.
+
+```{r}
+#| label: tbl-site-rules
+#| tbl-cap: "Ten leading rules with substandard concrete as the consequent, ranked by lift."
+#| tbl-pos: h
+site_rules_kept |>
+  DATAFRAME() |>
+  setDT() |>
+  _[order(-lift, -support)] |>
+  head(10) |>
+  _[, .(Conditions = LHS, Support = support, Confidence = confidence, Lift = lift)] |>
+  _[, (2:4) := lapply(.SD, round, 3), .SDcols = 2:4] |>
+  knitr::kable(format = "latex", booktabs = TRUE) |>
+  kableExtra::kable_styling(latex_options = c("hold_position", "scale_down"))
+```
+
+The four leading rules in @tbl-site-rules are built entirely from three conditions, namely the absence of a qualified supervisor, unverified cement and curing for only seven days. When all three occur together, 99.5 percent of the 4,126 affected sites produce substandard concrete. Any two of these conditions still give a confidence above 0.96. These three conditions therefore form the core of the risk, and an inspector who finds any two of them on a site has strong grounds to suspect weak concrete.
+
+Unwashed sand appears only together with other conditions. It is present at 84 percent of sites, so on its own it does little to separate weak concrete from adequate concrete. The distractor conditions, namely an unregistered contractor, a missing NCA board and the absence of hoarding, appear in several rules but always alongside a real cause and with lower confidence than the leading rules. This suggests that they mark a poorly run site rather than cause weak concrete. When only one real cause is observed, a distractor hints that the other causes are probably present as well. We test this in the next section.
+
+### Do the distractors matter?
+
+Three of the seven site conditions were included as distractors. An unregistered contractor, a missing NCA board and the absence of site hoarding signal a poorly run site, but in our simulation none of them changes the strength of the concrete. Several of them appeared in the rules in @tbl-site-rules, so we examine whether they carry information of their own. We begin with the overall rate of substandard concrete, then compare this rate across the levels of each distractor, and finally repeat the comparison among sites that share the same real causes.
+
+```{r}
+sites <- fread("data/simulated_sites.csv")
+
+sites[, .(sites = .N, substandard = sum(substandard), rate = round(mean(substandard), 3))]
+```
+
+Of the 21,282 simulated sites, 12,319 produce substandard concrete, an overall rate of 57.9 percent. This rate is the baseline against which each distractor is judged.
+
+To judge each distractor, we compare the rate of substandard concrete between sites with and without it. We make this comparison twice, first across all sites and then among the 4,147 sites that have all three core conditions, namely no qualified supervisor, unverified cement and seven days of curing. Within this second group the real causes are the same at every site, so any remaining difference in the rate can only come from the distractor. @fig-distractors shows both comparisons.
+
+```{r}
+#| label: fig-distractors
+#| fig-cap: "Rate of substandard concrete with and without each distractor, across all sites and among the 4,147 sites with the three core conditions."
+#| fig-width: 9
+#| fig-height: 4.5
+sites |>
+  melt(
+    id.vars = c("substandard", "qualified_supervisor", "cement_verified", "curing_days"),
+    measure.vars = c("registered_contractor", "nca_board", "site_hoarding"),
+    variable.name = "distractor",
+    value.name = "present"
+  ) |>
+  _[, .(
+    `All sites` = mean(substandard),
+    `Sites with the three core conditions` = mean(substandard[qualified_supervisor == 0L & cement_verified == 0L & curing_days == 7L])
+  ), by = .(distractor, present = fifelse(present == 1L, "Present", "Absent"))] |>
+  melt(id.vars = c("distractor", "present"), variable.name = "group", value.name = "rate") |>
+  _[, distractor := fcase(
+    distractor == "registered_contractor", "Registered\ncontractor",
+    distractor == "nca_board", "NCA board",
+    distractor == "site_hoarding", "Site hoarding"
+  )] |>
+  ggplot(aes(distractor, rate, fill = present)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_text(
+    aes(label = scales::percent(rate, accuracy = 0.1)),
+    position = position_dodge(width = 0.8),
+    vjust = -0.4,
+    size = 3
+  ) +
+  facet_wrap(~group) +
+  scale_y_continuous(labels = scales::percent, limits = c(0, 1.08), expand = c(0, 0)) +
+  scale_fill_manual(values = c(Absent = "#D7301F", Present = "#27AAE1")) +
+  labs(x = NULL, y = "Rate of substandard concrete", fill = NULL) +
+  theme_minimal() +
+  theme(
+    axis.text = element_text(colour = "black"),
+    axis.title = element_text(colour = "black"),
+    legend.position = "top"
+  )
+
+ggsave(
+  plot = last_plot(),
+  filename = "plots/distractors.png",
+  dpi = 5e2,
+  width = 1 * 9,
+  height = 1 * 4.5,
+  units = "in",
+  bg = NULL
+)
+```
+
+The left panel of @fig-distractors shows that, across all sites, each distractor appears to raise the rate of substandard concrete well above the baseline. Of the 5,399 sites with an unregistered contractor, 79.3 percent are substandard, compared with 50.6 percent of the 15,883 sites with a registered one. The rate is 78.6 percent at the 8,132 sites without an NCA board against 45.1 percent at the 13,150 sites with one, and 73.8 percent at the 7,353 sites without hoarding against 49.5 percent at the 13,929 sites with it. Judged on these figures alone, an inspector might conclude that a missing board or an unregistered contractor leads to weak concrete.
+
+However, the right panel removes this effect by holding the real causes fixed. Among the 4,147 sites with all three core conditions, the rate of substandard concrete is 99.7 percent with an unregistered contractor and 99.4 percent with a registered one. It is 99.4 percent without an NCA board and 99.6 percent with one, and 99.7 percent without hoarding and 99.3 percent with it. The gaps of between 24 and 34 percentage points seen across all sites have shrunk to less than half a percentage point, and the red and blue bars are almost the same height.
+
+The distractors therefore have no effect once the real causes are known. Their apparent effect across all sites is borrowed from the causes they occur with. Association rule mining with the improvement filter reached the same conclusion without being told which conditions were distractors, because no rule built from the core conditions gained enough confidence from a distractor to be retained.
+
+
+Association rule mining was applied to 21,282 simulated construction sites to identify the observable conditions associated with substandard concrete. Apriori returned 780 rules with substandard concrete as the consequent. Most of these repeated the information in shorter rules, and after requiring every condition to raise the confidence by at least 0.01, 37 rules remained.
+
+## Summary of findings
+
+The leading rules were built from three conditions, namely the absence of a qualified supervisor, unverified cement and curing for only seven days. Where all three occurred, 99.5 percent of sites produced substandard concrete, and any two of them still gave a confidence above 0.96. Unwashed sand contributed only in combination with other conditions, because it was present at most sites. The distractors appeared to raise the risk across all sites, but they had no effect among sites with the three core conditions, showing that their apparent effect came from the poor practices they accompany.
+
+The method therefore recovered the conditions that drive weak concrete and set aside those that merely occur with it, without being told in advance which was which. These rules come from simulated data whose effects were set by the authors, so they demonstrate the method rather than measure the risk at real Kenyan sites.

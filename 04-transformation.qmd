@@ -19,6 +19,7 @@ We load the laboratory data, standardize the column names and create the two ver
 library(janitor)
 library(dplyr)
 library(tidyr)
+library(data.table)
 library(ggplot2)
 
 # Load the laboratory data and standardize the column names
@@ -222,7 +223,7 @@ table(all_split$train$age_group, all_split$train$wcr_band)
 
 ### Strength across categories
 
-For description only, we report how many specimens fall in each combination, their mean strength, and the share with strength of at least 25 MPa. The 25 MPa value is a project-defined benchmark, not a universal safety standard. It is calculated inside this summary and is **not stored** in any dataset, because it is derived from the target and must never be used as a model input.
+For description only, we report how many specimens fall in each combination, their mean strength, and the share with strength of at least 25 MPa. The 25 MPa value is the characteristic strength of C25 concrete under Eurocode 2, the same threshold used to define substandard concrete at the simulated sites. It is calculated inside this summary and is **not stored** in any dataset, because it is derived from the target and must never be used as a model input.
 
 ```{r}
 all_split$train |>
@@ -283,6 +284,35 @@ data.frame(
 
 **Interpretation:** The standardized training predictors have mean 0 and standard deviation 1. The test set uses the training values, so its means and standard deviations differ somewhat from 0 and 1. This is expected and shows that the test set did not set its own scale.
 
+## Preparing the site data for association rule mining {#sec-site-transactions}
+
+Apriori works on transactions rather than numeric columns. We therefore recode each 0/1 condition into a labelled item, such as cement=unverified or supervisor=no, and add the strength class as the item substandard=yes or substandard=no. The site identifier, region, compliance status and measured strength are left out. Strength is excluded because the strength class is derived from it, and compliance is excluded because an inspector cannot observe it directly.
+
+```{r}
+library(arules)
+
+site_trans <- fread("data/simulated_sites.csv") |>
+  _[, .(
+    supervisor = fifelse(qualified_supervisor == 1L, "yes", "no"),
+    cement = fifelse(cement_verified == 1L, "verified", "unverified"),
+    sand = fifelse(sand_washed == 1L, "washed", "unwashed"),
+    curing = fifelse(curing_days == 28L, "28 days", "7 days"),
+    contractor = fifelse(registered_contractor == 1L, "registered", "unregistered"),
+    nca_board = fifelse(nca_board == 1L, "displayed", "absent"),
+    hoarding = fifelse(site_hoarding == 1L, "present", "absent"),
+    substandard = fifelse(substandard == 1L, "yes", "no")
+  )] |>
+  _[, lapply(.SD, factor)] |>
+  as.data.frame() |>
+  as("transactions")
+
+summary(site_trans)
+
+saveRDS(site_trans, "data/site_transactions.rds")
+```
+
+The site data now form 21,282 transactions over 16 items, two for each of the seven conditions and two for the strength class. Every transaction contains exactly eight items, one from each variable, which gives a density of 0.5. The most frequent item is unwashed sand, present at 17,901 sites (84.1%), followed by a registered contractor (74.6%), site hoarding (65.5%) and a displayed NCA board (61.8%). Substandard concrete occurs at 12,319 sites (57.9%). Because unwashed sand is so common, it will appear in many frequent itemsets simply by chance, so lift rather than support or confidence is needed to judge whether it raises the risk of substandard concrete.
+
 ## Saving the transformed datasets
 
 ```{r}
@@ -298,3 +328,4 @@ concrete_transformed <- list(
 saveRDS(concrete_transformed, "data/concrete_transformed.rds")
 file.exists("data/concrete_transformed.rds")
 ```
+

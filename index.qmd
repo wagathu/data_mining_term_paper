@@ -33,9 +33,9 @@ To demonstrate how the data mining and knowledge discovery process can be used t
 
 2.	To compare linear regression, a regression tree, and a random forest for predicting concrete compressive strength.
 
-3.	To simulate construction-site data calibrated to Kenyan reports on compliance, cement quality, and sand quality, using the best-performing model from the second objective to estimate concrete strength at each site.
+3.	To simulate construction-site data calibrated to Kenyan reports on compliance, cement quality and sand quality, with the effects of site conditions on concrete strength informed by the laboratory findings and Eurocode 2.
 
-4.	To identify, through association rule mining and classification models, the observable site conditions associated with concrete that does not meet its required strength.
+4.	To identify, through association rule mining, the observable site conditions associated with concrete that does not meet its required strength.
 
 5.	To show how the knowledge discovered could guide regulators in targeting site inspections, and to outline the data they would need to collect for a real application.
 
