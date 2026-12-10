@@ -260,16 +260,19 @@ ggsave(
 )
 ```
 
-**Interpretation:** The random forest ranked curing age as the most influential predictor by a wide margin: shuffling age increased the prediction error by roughly 170 percent, about 1.7 times that of the next variable. Cement content ranked second (about 97 percent), followed by blast furnace slag (about 59 percent) and water (about 50 percent). Superplasticizer, fine aggregate and coarse aggregate had moderate influence, and fly ash was the least important (about 23 percent). The ranking indicates that strength is governed mainly by how long the concrete has cured and by the cementitious content of the mix, with water also contributing, while the aggregates and fly ash matter less. Because permutation importance has no sign, it shows which variables the model relies on but not whether they raise or lower strength. ###Decision tree (changed to dt_raw)
+**Interpretation:** The random forest ranked curing age as the most influential predictor by a wide margin: shuffling age increased the prediction error by roughly 170 percent, about 1.7 times that of the next variable. Cement content ranked second (about 97 percent), followed by blast furnace slag (about 59 percent) and water (about 50 percent). Superplasticizer, fine aggregate and coarse aggregate had moderate influence, and fly ash was the least important (about 23 percent). The ranking indicates that strength is governed mainly by how long the concrete has cured and by the cementitious content of the mix, with water also contributing, while the aggregates and fly ash matter less. Because permutation importance has no sign, it shows which variables the model relies on but not whether they raise or lower strength.
 
 ```{r}
-#fig-tree-simple
+#| label: fig-tree-simple
+#| fig-cap: "Simplified regression tree for concrete strength (maximum depth of four)."
+#| fig-width: 11
+#| fig-height: 7
 dt_simple <- rpart(f(raw_vars), data = ct$unique$train, method = "anova",
                    control = rpart.control(cp = 0.01, maxdepth = 4, minsplit = 20))
-rpart.plot(dt_simple, type = 4, extra = 101, roundint = FALSE, cex = 0.9)
+rpart.plot(dt_simple, type = 4, extra = 101, roundint = FALSE, fallen.leaves = TRUE, cex = 0.65)
 
-png("plots/simple_tree.png", width = 10, height = 6, units = "in", res = 5e2)
-rpart.plot(dt_simple, type = 4, extra = 101, roundint = FALSE, cex = 0.9)
+png("plots/simple_tree.png", width = 11, height = 7, units = "in", res = 5e2)
+rpart.plot(dt_simple, type = 4, extra = 101, roundint = FALSE, fallen.leaves = TRUE, cex = 0.65)
 invisible(dev.off())
 
 # How much accuracy does simplicity cost?
