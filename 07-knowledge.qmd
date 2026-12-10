@@ -2,4 +2,146 @@
 bibliography: references/refs-knowledge.bib
 ---
 
-# Knowledge discovered and deployment
+# Knowledge discovery and deployment
+
+## Introduction
+
+In the Knowledge Discovery in Databases (KDD) process, data mining finds patterns in data, while **knowledge discovery** turns those patterns into clear, practical insights for real-world decisions [@fayyad1996]. In the earlier chapters, we tested how accurately our models predict concrete strength in the lab and looked at simulated National Construction Authority (NCA) site inspections. In this final chapter, we bring those results together to show how regulators, engineers, and contractors in Kenya can use our findings to spot weak buildings early and prevent collapses.
+
+```{r}
+#| label: setup-knowledge
+#| include: false
+library(data.table)
+library(dplyr)
+library(ggplot2)
+library(knitr)
+
+df_sites <- fread("data/simulated_sites.csv")
+concrete_transformed <- readRDS("data/concrete_transformed.rds")
+```
+
+## Key findings from our analysis
+
+When we combine our laboratory concrete models with our simulated NCA site inspection data, we uncover four main takeaways for building safety in Kenya:
+
+1. **Curing time and the water-to-cement ratio matter most:** Across all the models we tested, curing time and the balance between cement and water (`water_cement_ratio`) had the biggest impact on concrete strength. Lab mixes with too much water (a ratio of 0.60 or higher) cured for 7 days or less averaged only 13.7 MPa, and only 5.5% reached the safe 25 MPa (C25) standard. In contrast, low-water mixes (below 0.40) cured for more than 28 days averaged 66.4 MPa, with 100% passing the standard.
+2. **Random Forest gives us the best mix predictions:** Our Random Forest model using the eight original lab ingredients achieved an R-squared of 0.911 and an average error (MAE) of 3.59 MPa on unseen test mixes. It beat both the single decision tree (R-squared = 0.866) and linear regression (R-squared = 0.604) because it captures how concrete ingredients interact as the mix cures.
+3. **Multiple small mistakes on site lead to failure:** From our 21,282 simulated NCA inspection sites, we found that concrete rarely fails because of one single mistake. Instead, failure happens when several poor practices pile up. Overall, 57.9% of the sites had weak concrete below 25 MPa, and this jumped to 85.3% at non-compliant sites compared to 22.7% at compliant sites. Skipping proper 28-day curing (20% strength loss), buying unverified cement (15% loss), and working without a qualified supervisor (15% loss) quickly drop a standard 33 MPa mix below the 25 MPa safety line.
+4. **Visible paperwork does not guarantee a strong building:** Our analysis separated site conditions that physically weaken concrete (lack of supervision, unverified cement, unwashed sand, and short curing) from surface compliance items (displaying an NCA board, site hoarding, and contractor registration). Relying only on visible paperwork creates a false sense of security: nearly one in four (22.7%) sites that passed formal compliance still ended up with weak concrete because of hidden material or curing shortcuts.
+
+## Turning our findings into practical rules
+
+To make our results useful for NCA inspectors and site engineers, we grouped the model outputs into clear risk levels and practical action steps.
+
+### Adding a safety margin for mix screening
+
+Since our best Random Forest model has an average error of 3.59 MPa, a mix predicted at 26 MPa or 27 MPa could still fall below 25 MPa during physical testing. To stay safe, we recommend adding a safety buffer of about 5.4 MPa (1.5 times the MAE), setting the digital approval cutoff at 30.5 MPa.
+
+```{r}
+#| label: tbl-knowledge-rules
+#| tbl-cap: "Practical decision guide translating our findings into field actions."
+library(knitr)
+
+knowledge_matrix <- data.frame(
+  `What Our Model Finds` = c(
+    "Predicted strength below 25.0 MPa",
+    "Predicted strength between 25.0 and 30.4 MPa (Buffer Zone)",
+    "Predicted strength 30.5 MPa or higher",
+    "No qualified supervisor AND unverified cement on site",
+    "Site has proper signage/hoarding, but uses unwashed sand or short curing"
+  ),
+  `Risk Level` = c(
+    "High Risk (Unsafe)",
+    "Medium Risk (Borderline)",
+    "Low Risk (Safe Mix)",
+    "High Site Risk (~24 MPa expected)",
+    "Hidden Risk (Looks Compliant, Weak Concrete)"
+  ),
+  `Action We Recommend` = c(
+    "Reject the mix immediately; stop pouring and reduce the water-to-cement ratio.",
+    "Require physical 7-day and 28-day lab cube tests before removing supports.",
+    "Approve the mix for construction with standard routine checks.",
+    "Suspend site work immediately and run physical concrete strength tests.",
+    "Focus inspections on material quality and curing logs rather than just site signage."
+  ),
+  check.names = FALSE
+)
+
+knitr::kable(knowledge_matrix)
+```
+
+### Grouping construction sites by number of mistakes
+
+By counting how many key construction mistakes occur on a site (unqualified supervisor, unverified cement, unwashed sand, and poor curing), we can help inspectors spot high-risk buildings even without heavy testing equipment.
+
+```{r}
+#| label: fig-knowledge-risk-tiers
+#| fig-cap: "Percentage of sites with weak concrete (< 25 MPa) grouped by the number of key site mistakes across 21,282 simulated Kenyan sites."
+library(dplyr)
+library(ggplot2)
+
+site_risk_summary <- df_sites |>
+  mutate(
+    causal_lapses = (1 - qualified_supervisor) +
+      (1 - cement_verified) +
+      (1 - sand_washed) +
+      (1 - as.integer(curing_days >= 28)),
+    lapse_group = case_when(
+      causal_lapses == 0 ~ "0 Mistakes\n(Best Practice)",
+      causal_lapses == 1 ~ "1 Mistake\n(Single Issue)",
+      causal_lapses == 2 ~ "2 Mistakes\n(Combined Risk)",
+      causal_lapses >= 3 ~ "3–4 Mistakes\n(Severe Neglect)"
+    )
+  ) |>
+  group_by(lapse_group) |>
+  summarise(
+    total_sites = n(),
+    substandard_rate = mean(substandard) * 100,
+    mean_strength = mean(strength),
+    .groups = "drop"
+  )
+
+ggplot(site_risk_summary, aes(x = lapse_group, y = substandard_rate, fill = substandard_rate)) +
+  geom_col(width = 0.6, show.legend = FALSE) +
+  geom_text(
+    aes(label = sprintf("%.1f%%\n(Avg: %.1f MPa)", substandard_rate, mean_strength)),
+    vjust = -0.3,
+    size = 3.5,
+    fontface = "bold"
+  ) +
+  scale_fill_gradient(low = "#2b8cbe", high = "#d7301f") +
+  scale_y_continuous(limits = c(0, 112), breaks = seq(0, 100, 20)) +
+  labs(
+    title = "Combined Site Mistakes Sharpens Collapse Risk",
+    subtitle = "Share of sites falling below the safe 25 MPa (C25) concrete strength standard",
+    x = "Number of Key Construction Mistakes Observed on Site",
+    y = "Sites with Weak Concrete (%)"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    plot.title = element_text(face = "bold"),
+    panel.grid.minor = element_blank()
+  )
+```
+
+As we see in @fig-knowledge-risk-tiers, sites with zero key mistakes almost always achieve safe concrete strength, while sites with two or more mistakes show a sharp jump in weak concrete. This gives field inspectors a simple rule of thumb: any site with two or more key construction mistakes needs immediate testing and intervention, even if its permits and project boards are in place.
+
+## How we can apply this in Kenya
+
+To put our project into practice, we propose a three-step workflow linking the National Construction Authority (NCA), the Kenya Bureau of Standards (KEBS), and county approval offices:
+
+1. **Check concrete mixes before construction starts:** We can embed our Random Forest model into county building-permit portals. Engineers would enter their planned cement, water, and aggregate amounts before building begins. Any mix scoring below our 30.5 MPa safety cutoff would be flagged for adjustment before a permit is approved.
+2. **Prioritize risky sites during NCA inspections:** We recommend updating NCA mobile inspection checklists to give higher weight to our four key factors (`qualified_supervisor`, `cement_verified`, `sand_washed`, and `curing_days`). Any site flagged with two or more mistakes would automatically trigger mandatory physical cube tests before concrete slabs are poured.
+3. **Update the model using local Kenyan data:** Following the KDD feedback loop, real cube-test results collected by KEBS and NCA across Kenyan sites should be stored in a central database. We can then retrain our models on local Kenyan materials rather than relying on international lab data and simulated site figures.
+
+## Limitations and responsible use
+
+As a group, we recognize three important limits that must be addressed before using this system for official enforcement:
+
+- **Need for local Kenyan test data:** We trained our strength model on international UCI lab data [@yeh1998] and built our site dataset using simulated estimates. Before official rollout, the models must be retrained using real cube-test data from Kenyan construction sites.
+- **Supporting engineers, not replacing them:** Our models are screening tools meant to guide inspectors toward high-risk sites. Final safety decisions must still rely on qualified structural engineers and physical lab tests.
+- **Preventing false reporting on site:** Because site logs can be faked, digital inspection apps should verify cement batches using KEBS QR codes and require geo-tagged check-ins from qualified site supervisors.
+
+## Conclusion
+
+In this project, we showed that combining concrete strength prediction with site-level risk tracking provides a practical way to detect building collapse risks early in Kenya. Our Random Forest model accurately predicts concrete strength (R-squared = 0.911, MAE = 3.59 MPa), while our site analysis proves that weak concrete is driven by combined mistakes in supervision, cement quality, sand washing, and curing. By using these insights to screen mix designs early and target high-risk construction sites, Kenyan regulators can move from investigating collapses after they happen to preventing them before lives are lost.
