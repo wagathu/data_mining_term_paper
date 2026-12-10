@@ -12,8 +12,8 @@ This chapter prepares the laboratory data to predict concrete compressive streng
 
 We load the laboratory data, standardize the column names and create the two versions.
 
-- **Original dataset:** all observations, including exact duplicates.
-- **Duplicate-free dataset:** one copy of each exact repeated row.
+-   **Original dataset:** all observations, including exact duplicates.
+-   **Duplicate-free dataset:** one copy of each exact repeated row.
 
 ```{r}
 library(janitor)
@@ -88,7 +88,7 @@ c(original_overlap = nrow(all_overlap), unique_overlap = nrow(unique_overlap))
 
 Before creating features, we examine the training data. This analysis uses training data only, so the testing data stay unseen.
 
-### Examining Skewness
+### 2Examining Skewness
 
 Skewness measures the asymmetry of a distribution. A positive value means a longer tail toward high values, a negative value a longer tail toward low values, and a value near zero a roughly symmetric distribution.
 
@@ -115,10 +115,10 @@ round(sort(raw_cor[names(raw_cor) != target],
 
 Feature engineering creates variables from existing measurements that may describe the problem more directly. We create four numerical features:
 
-- **Total binder:** cement, blast furnace slag and fly ash combined.
-- **Water-to-cement ratio:** water relative to cement.
-- **Water-to-binder ratio:** water relative to total binder.
-- **Log age:** the natural logarithm of curing age.
+-   **Total binder:** cement, blast furnace slag and fly ash combined.
+-   **Water-to-cement ratio:** water relative to cement.
+-   **Water-to-binder ratio:** water relative to total binder.
+-   **Log age:** the natural logarithm of curing age.
 
 Each feature is calculated row by row from the predictors, so the same function is applied to every training and testing set.
 
@@ -195,8 +195,8 @@ eng_vif
 
 We create two categorical variables that make mixture characteristics easier to describe.
 
-- **Curing-age group:** early (7 days or less), standard (8 to 28 days) and long-term (over 28 days).
-- **Water-to-cement ratio band:** below 0.40, 0.40 to below 0.50, 0.50 to below 0.60, and 0.60 or above.
+-   **Curing-age group:** early (7 days or less), standard (8 to 28 days) and long-term (over 28 days).
+-   **Water-to-cement ratio band:** below 0.40, 0.40 to below 0.50, 0.50 to below 0.60, and 0.60 or above.
 
 These are descriptive groupings. They are not included in the predictor sets unless the modelling chapter adds them. The water-to-cement band is built from a numerical predictor already in the engineered set, so using both repeats the same information.
 

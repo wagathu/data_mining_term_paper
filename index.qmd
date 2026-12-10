@@ -6,7 +6,7 @@ bibliography: references/refs-introduction.bib
 
 ## Background
 
-Buildings collapse have become one of the most serious public safety problems in Kenya’s construction sector. Kenya has recorded about 100 collapses since 1996, with 2026 already having the highest annual total on record [@dailynation2026]. The National Construction Authority estimates that more than 200 people have died in building collapses since 1990, with losses exceeding KSh 2.4 billion.
+Buildings collapse have become one of the most serious public safety problems in Kenya's construction sector. Kenya has recorded about 100 collapses since 1996, with 2026 already having the highest annual total on record [@dailynation2026]. The National Construction Authority estimates that more than 200 people have died in building collapses since 1990, with losses exceeding KSh 2.4 billion.
 
 Investigations have repeatedly linked building collapses in Kenya to poor-quality structural concrete, often resulting from poor workmanship, substandard materials, and inadequate supervision. Contractors have reportedly mixed concrete in incorrect proportions and neglected compaction and curing [@dailynation2026]. The materials themselves may also be compromised before they reach the site; for instance, cement bags labelled 50 kg have weighed as little as 45 kg [@peopledaily2025], three in five cement samples have failed standards tests [@thekenyatimes2024], and 86.2 percent of sand samples in Nairobi have exceeded the allowable limit for silt and clay [@ngugi2014].
 
@@ -23,21 +23,19 @@ The second problem concerns how concrete quality is assessed at construction sit
 This study addresses these two problems through a data mining and knowledge discovery process. The first part uses real laboratory data to establish how concrete ingredients and curing time affect compressive strength. The second part simulates construction sites using parameters drawn from Kenyan reports, including regional compliance rates, the prevalence of underweight and substandard cement, and the silt content of local sand, and identifies which observable site conditions are associated with concrete that fails to meet its required strength. Because the site data are simulated, the study does not claim to measure these relationships directly in Kenya. Its aim is to demonstrate that data mining and knowledge discovery can turn routine inspection data into evidence that identifies risky construction practices and helps regulators target their limited inspection capacity once real inspection data become available.
 
 ## Objectives
+
 ### General objective
 
 To demonstrate how the data mining and knowledge discovery process can be used to understand the factors that determine concrete strength and to identify observable site conditions associated with substandard structural concrete, using real laboratory data and simulated data from Kenyan construction sites.
 
 ### Specific objectives
 
-1.	To determine how the ingredients of concrete and the curing age affect its compressive strength, using real laboratory data.
+1.  To determine how the ingredients of concrete and the curing age affect its compressive strength, using real laboratory data.
 
-2.	To compare linear regression, a regression tree, and a random forest for predicting concrete compressive strength.
+2.  To compare linear regression, a regression tree, and a random forest for predicting concrete compressive strength.
 
-3.	To simulate construction-site data calibrated to Kenyan reports on compliance, cement quality and sand quality, with the effects of site conditions on concrete strength informed by the laboratory findings and Eurocode 2.
+3.  To simulate construction-site data calibrated to Kenyan reports on compliance, cement quality and sand quality, with the effects of site conditions on concrete strength informed by the laboratory findings and Eurocode 2.
 
-4.	To identify, through association rule mining, the observable site conditions associated with concrete that does not meet its required strength.
+4.  To identify, through association rule mining, the observable site conditions associated with concrete that does not meet its required strength.
 
-5.	To show how the knowledge discovered could guide regulators in targeting site inspections, and to outline the data they would need to collect for a real application.
-
-
-
+5.  To show how the knowledge discovered could guide regulators in targeting site inspections, and to outline the data they would need to collect for a real application.
